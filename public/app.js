@@ -15,11 +15,13 @@
 
   // ---------- Speicher ----------
   function lesen(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
+  // In Version 1 stand die Wahl Einmaleins oder Minus beim Fahrer, jetzt gehört sie zum Zahlentor
+  function standVon(p) { const st = K.standLesen(p.stand); if (p.rechnen === "minus") st.tor.rechnen = "minus"; return st; }
   function pruefen(o) {
     const s = { v: 1, ton: true, aktiv: 0, fahrer: [] };
     if (!o || typeof o !== "object") return s;
     s.ton = o.ton !== false;
-    for (const p of Array.isArray(o.fahrer) ? o.fahrer.slice(0, 8) : []) if (p && typeof p === "object") s.fahrer.push({ name: String(p.name || "Fahrer").slice(0, 16), figur: FIGUREN.some((f) => f.id === p.figur) ? p.figur : "hund", farbe: FARBEN.indexOf(p.farbe) >= 0 ? p.farbe : FARBEN[0], rechnen: p.rechnen === "minus" ? "minus" : "einmaleins", stand: K.standLesen(p.stand) });
+    for (const p of Array.isArray(o.fahrer) ? o.fahrer.slice(0, 8) : []) if (p && typeof p === "object") s.fahrer.push({ name: String(p.name || "Fahrer").slice(0, 16), figur: FIGUREN.some((f) => f.id === p.figur) ? p.figur : "hund", farbe: FARBEN.indexOf(p.farbe) >= 0 ? p.farbe : FARBEN[0], stand: standVon(p) });
     s.aktiv = Math.max(0, Math.min(s.fahrer.length - 1, Math.floor(Number(o.aktiv) || 0)));
     return s;
   }
@@ -52,12 +54,11 @@
       ${S.fahrer.length < 8 ? `<button class="figur" data-act="neu"><span style="font-size:52px;line-height:84px">＋</span><br>Neu</button>` : ""}</div><p class="leise klein">Jeder Fahrer hat eigene Sterne, Autos und Zahlen.</p></section></main>`;
   }
   function neu() {
-    const e = ui.entwurf || (ui.entwurf = { name: "", figur: "hund", farbe: FARBEN[0], rechnen: "einmaleins", index: null }), alt = e.index != null;
+    const e = ui.entwurf || (ui.entwurf = { name: "", figur: "hund", farbe: FARBEN[0], index: null }), alt = e.index != null;
     return kopf(S.fahrer.length ? `<button data-act="${alt ? "mehr" : "fahrer"}">Zurück</button>` : "") + `<main><section class="karte"><h2>${alt ? "Fahrer ändern" : S.fahrer.length ? "Neuer Fahrer" : "Willkommen am Start!"}</h2>
         <label for="name">Wie heißt du?</label><input class="feld" id="name" maxlength="16" autocomplete="off" value="${esc(e.name)}" placeholder="Dein Rennname">
         <p><b>Wer sitzt am Steuer?</b></p><div class="figuren">${FIGUREN.map((f) => `<button class="figur${e.figur === f.id ? " an" : ""}" data-act="figur" data-arg="${f.id}" aria-pressed="${e.figur === f.id}">${bild(figurVon({ figur: f.id, farbe: e.farbe }))}${f.name}</button>`).join("")}</div>
         <p><b>Farbe deines Karts</b></p><div class="farben">${FARBEN.map((f, i) => `<button class="farbe${e.farbe === f ? " an" : ""}" style="background:${f}" data-act="farbe" data-arg="${i}" aria-label="Farbe ${i + 1}" aria-pressed="${e.farbe === f}"></button>`).join("")}</div>
-        <p><b>Rechenaufgaben im Zahlentor</b></p><div class="wahl"><button class="ks-chip${e.rechnen === "einmaleins" ? " an" : ""}" data-act="rechnen" data-arg="einmaleins">Einmaleins</button><button class="ks-chip${e.rechnen === "minus" ? " an" : ""}" data-act="rechnen" data-arg="minus">Minus</button></div>
         <button class="btn haupt gross" data-act="fertig">${alt ? "Speichern" : "Los geht's!"}</button></section></main>`;
   }
   function mehr() {
@@ -86,7 +87,7 @@
     gehe("rennen"); const p = ich(), figur = figurVon(p), andere = FIGUREN.filter((f) => f.id !== p.figur && f.tier !== "dachs"), n = zufall(), farben = FARBEN.filter((f) => f !== p.farbe && f !== "#ffffff");
     const gegner = [0, 1, 2].map((i) => { const f = andere[(n + i * 3) % andere.length]; return Object.assign(figurVon({ figur: f.id, farbe: farben[(n + i * 2) % farben.length] }), { name: f.name }); });
     ui.fahrt = level; if (level !== "tag") ui.level = level;
-    spiel = K.starte(app.querySelector(".spiel"), { seed: zufall(), manuell: !!TEST.manuell, level, stand: p.stand, bilder: window.LN_ZAHLENBILDER, rechnen: p.rechnen, toene: S.ton, sammel: p.figur === "hund" ? "knochen" : "stern", tier: TIER, gegner, fahrer: figur, onEnde: (erg) => vorbei(erg) });
+    spiel = K.starte(app.querySelector(".spiel"), { seed: zufall(), manuell: !!TEST.manuell, level, stand: p.stand, bilder: window.LN_ZAHLENBILDER, toene: S.ton, sammel: p.figur === "hund" ? "knochen" : "stern", tier: TIER, gegner, fahrer: figur, onEnde: (erg) => vorbei(erg) });
   }
   function vorbei(erg) {
     const p = ich(), st = p.stand, r = K.eintragen(st, erg), rekord = erg.punkte > st.best && !erg.abbruch;
@@ -113,12 +114,11 @@
       case "ton": S.ton = !S.ton; speichern(); render(); window.scrollTo(0, y); return;
       case "waehle": S.aktiv = Number(arg); speichern(); ui.level = null; gehe("start"); return;
       case "neu": gehe("neu"); return;
-      case "aendern": { const p = ich(); gehe("neu", { entwurf: { name: p.name, figur: p.figur, farbe: p.farbe, rechnen: p.rechnen, index: S.aktiv } }); return; }
+      case "aendern": { const p = ich(); gehe("neu", { entwurf: { name: p.name, figur: p.figur, farbe: p.farbe, index: S.aktiv } }); return; }
       case "figur": nameMerken(); ui.entwurf.figur = arg; render(); window.scrollTo(0, y); return;
       case "farbe": nameMerken(); ui.entwurf.farbe = FARBEN[Number(arg)]; render(); window.scrollTo(0, y); return;
-      case "rechnen": nameMerken(); ui.entwurf.rechnen = arg; render(); window.scrollTo(0, y); return;
       case "fertig": {
-        nameMerken(); const e = ui.entwurf, d = { name: e.name.trim().slice(0, 16) || (FIGUREN.find((f) => f.id === e.figur) || FIGUREN[0]).name, figur: e.figur, farbe: e.farbe, rechnen: e.rechnen };
+        nameMerken(); const e = ui.entwurf, d = { name: e.name.trim().slice(0, 16) || (FIGUREN.find((f) => f.id === e.figur) || FIGUREN[0]).name, figur: e.figur, farbe: e.farbe };
         if (e.index != null) Object.assign(S.fahrer[e.index], d); else { S.fahrer.push(Object.assign(d, { stand: K.standLesen({}) })); S.aktiv = S.fahrer.length - 1; ui.level = null; }
         speichern(); gehe("start"); return;
       }
