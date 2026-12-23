@@ -1,5 +1,5 @@
 // Offline-Speicher. Bei jeder Änderung in public/ die Nummer hier und in version.js gemeinsam erhöhen.
-const CACHE = "turbokart-v1";
+const CACHE = "turbokart-v2";
 const FILES = ["./", "index.html", "app.css", "kart.css", "version.js", "kart-strecken.js", "kart-strassen.js", "kart.js", "kart-strasse-bild.js", "kart-bild.js", "zahlenbilder.js", "app.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));
 // Nur eigene alte Speicher löschen: unter derselben Adresse wohnen auch die Lernapps
