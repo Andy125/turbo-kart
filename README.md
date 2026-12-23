@@ -1,8 +1,8 @@
 # Turbo Kart
 
-Ein eigenes Rennspiel für den Browser: 64 Level auf dreißig Strecken in zwei Welten, mit Zahlentraining während der Fahrt. Reines JavaScript ohne Build, läuft offline als Web-App auf iPad und Handy.
+Ein eigenes Rennspiel für den Browser: 84 Level auf vierzig Strecken in zwei Welten, mit Zahlentraining während der Fahrt. Reines JavaScript ohne Build, läuft offline als Web-App auf iPad und Handy.
 
-- **Straßen-Welt:** 20 Level mit Bergen und Tälern, Tunneln, Brücken, Verkehr, Regen, Schnee und Nitro
+- **Straßen-Welt:** 40 Level auf zwanzig Strecken mit Bergen und Tälern, Tunneln, Brücken, Verkehr, Nebel, Sandsturm und Nitro
 - **Kart-Welt:** 44 Level auf zwanzig bunten Strecken
 - **Schwierigkeit:** fünf Stufen oder Automatik, dazu Garage und Rennen des Tages
 - **Zahlentor:** Schranke, Spurwahl, «Stimmt das?» und Code-Koffer, mit Zahlenbildern oder Rechenaufgaben

@@ -1,8 +1,8 @@
 // Turbo Kart: Spiellogik (läuft auch in Node, siehe tools/test-kart.mjs), Zahlentor, Levelauswahl und Steuerung.
-// Gezeichnet wird in kart-bild.js (Straßen: kart-strasse-bild.js), Strecken und Level stehen in kart-strecken.js und kart-strassen.js.
+// Gezeichnet wird in kart-bild.js (Straßen: kart-strasse-bild.js), Strecken und Level stehen in kart-strecken.js, kart-strassen.js und kart-reise.js.
 (function (root) {
   "use strict";
-  const DATEN = root.LN_KART_DATEN || (typeof require === "function" ? (require("./kart-strecken.js"), require("./kart-strassen.js"), root.LN_KART_DATEN) : null);
+  const DATEN = root.LN_KART_DATEN || (typeof require === "function" ? (require("./kart-strecken.js"), require("./kart-strassen.js"), require("./kart-reise.js"), root.LN_KART_DATEN) : null);
   const { STRECKEN, POKALE, LEVEL, ART, WAGEN } = DATEN;
   const PI2 = Math.PI * 2;
 
@@ -129,11 +129,11 @@
       opt = opt || {};
       const L = opt.L || LEVEL[opt.level || 0], S = baue(L.strecke, L.spiegel), rng = zufall(seed), N = S.N;
       const grad = opt.grad || 2, G = GRADE[grad];
-      const stufe = L.nr >= 44 ? 0.36 + (0.4 * (L.nr - 44)) / 19 : L.nr < 24 ? L.nr / 23 : 0.62 + (0.38 * (L.nr - 24)) / 19; // die neuen Pokale beginnen wieder etwas leichter
+      const stufe = L.nr >= 64 ? 0.5 + (0.34 * (L.nr - 64)) / 19 : L.nr >= 44 ? 0.36 + (0.4 * (L.nr - 44)) / 19 : L.nr < 24 ? L.nr / 23 : 0.62 + (0.38 * (L.nr - 24)) / 19; // die neuen Pokale beginnen wieder etwas leichter
       const extra = (0.96 + 0.2 * stufe + (L.finale ? 0.03 : 0) + 0.02 * Math.min(3, opt.siege || 0)) * (opt.tempo || 1) * (S.daten.tempo || 1) * G.tempo;
       const s = { S, L, art: L.art, runden: L.runden || ART[L.art].runden, rng, grad, G, vm: S.vm, wetter: L.wetter || S.daten.wetter || "",
         verkehr: [], ueberholt: 0, knapp: 0, blitz: [], sturm: null, erwischt: 0, raus: [], spur: null, torForm: [], t: -3, fahrer: [], punkte: 0, vorbei: false, zeitUm: false, grund: "", platz: 1, zielZeit: 0, knochenZahl: 0, wert: 0, sterne: 0,
-        meldung: "", meldungBis: 0, pfuetzen: [], fx: [], toene: [], gefangen: 0, frage: null, holeFrage: opt.frage || null, torListe: [], torNr: 0, torStat: [], schranke: null, wackel: 0, hind: S.hind, tore: [], getroffen: 0, kugeln: L.art === "eis" ? 5 : 0 };
+        meldung: "", meldungBis: 0, pfuetzen: [], fx: [], toene: [], gefangen: 0, etappen: [], rest: 0, luftzeit: 0, flug: 0, sprung: 0, boss: null, frage: null, holeFrage: opt.frage || null, torListe: [], torNr: 0, torStat: [], schranke: null, wackel: 0, hind: S.hind, tore: [], getroffen: 0, kugeln: L.art === "eis" ? 5 : 0 };
       const setze = (g, reihe, seite, extraFelder) => {
         const i = (N - 7 - reihe * 7 + N * 2) % N, p = ort(S, i, seite * S.daten.halb * 0.36);
         s.fahrer.push(Object.assign({ name: g.name, tier: g.tier || "hund", farbe: g.farbe || "#7b6cff", haar: g.haar, haut: g.haut, frisur: g.frisur, tempo: 1, spieler: false,
@@ -142,17 +142,20 @@
         return s.fahrer[s.fahrer.length - 1];
       };
       const liste = opt.gegner && opt.gegner.length === 3 ? opt.gegner.map((g, i) => Object.assign({ tempo: KART.GEGNER[i].tempo }, g)) : KART.GEGNER;
-      const mitGegnern = L.art === "rennen" || L.art === "sammeln" || L.art === "ko";
-      if (mitGegnern) [[0, -1], [0, 1], [1, 1]].forEach((pl, k) => setze(liste[k], pl[0], pl[1], { tempo: liste[k].tempo * (L.art === "sammeln" ? 0.95 : extra) }));
-      if (L.art === "fangen") { const d = setze(KART.DACHS, 0, 0, { tempo: (0.8 + 0.06 * stufe) * (0.5 + 0.5 * G.tempo), dachs: true }); const p = ort(S, 34, 0); Object.assign(d, { x: p.x, y: p.y, w: p.w, vw: p.w, idx: 34, fs: 34 }); s.dachs = d; }
+      const mitGegnern = L.art === "rennen" || L.art === "sammeln" || L.art === "ko" || L.art === "duell";
+      if (L.art === "duell") s.boss = setze(Object.assign({ name: "Kater Karacho", tier: "katze", farbe: "#2f2b45", wagen: "keil" }, L.boss), 0, 1, { tempo: 0.83 * extra, boss: true, naechstesNitro: 7 });
+      else if (mitGegnern) [[0, -1], [0, 1], [1, 1]].forEach((pl, k) => setze(liste[k], pl[0], pl[1], { tempo: liste[k].tempo * (L.art === "sammeln" ? 0.95 : extra) }));
+      if (L.art === "fangen") { const d = setze(KART.DACHS, 0, 0, { tempo: (0.8 + 0.06 * stufe) * (0.5 + 0.5 * G.tempo) * (S.strasse ? 0.9 : 1), dachs: true }); const p = ort(S, 34, 0); Object.assign(d, { x: p.x, y: p.y, w: p.w, vw: p.w, idx: 34, fs: 34 }); s.dachs = d; }
       s.spieler = setze({ name: "Du" }, 1, mitGegnern ? -1 : 0, { spieler: true });
       const WG = WAGEN.find((w) => w.id === opt.wagen) || WAGEN[0]; Object.assign(s.spieler, { wagen: WG.id, tempo: WG.tempo, lenkF: WG.lenk, nitroF: WG.nitro });
       // Verkehr: jede Spur hat ihr eigenes Tempo, damit die Autos nicht ineinanderfahren
       if (S.strasse && S.daten.verkehr) {
-        const V = S.daten.verkehr, H = S.daten.halb, n = Math.max(3, Math.round(V.n * (L.art === "ueberholen" ? 1.35 : L.art === "blitzer" || L.art === "zeit" ? 0.7 : 1) + (grad - 2) * 1.2)), spuren = V.gegen ? [0.27, -0.27, 0.73, -0.73] : [0.24, -0.24, 0.73, -0.73];
-        for (let k = 0; k < n; k++) { const u = spuren[k % 4], dir = V.gegen && u < 0 ? -1 : 1, art = rng() < 0.62 ? "pkw" + Math.floor(rng() * 5) : ["transporter", "laster", "bus"][Math.floor(rng() * 3)], lang = art === "laster" || art === "bus"; s.verkehr.push({ i: (60 + ((k + rng() * 0.5) * (N - 80)) / n) % N, q: u * H, dir, v: s.vm * (dir < 0 ? 0.3 : 0.38 + 0.05 * (k % 4)), art, l: lang ? 17 : 11, b: lang ? 10 : 8, du: 0, hit: false }); }
+        const V = S.daten.verkehr, H = S.daten.halb, n = Math.max(3, Math.round(V.n * (L.art === "ueberholen" ? 1.35 : L.art === "blitzer" || L.art === "zeit" || L.art === "etappe" || L.art === "duell" ? 0.7 : L.art === "slalom" || L.art === "fangen" || L.art === "flug" ? 0.5 : 1) + (grad - 2) * 1.2)), spuren = V.gegen ? [0.27, -0.27, 0.73, -0.73] : [0.24, -0.24, 0.73, -0.73];
+        for (let k = 0; k < n; k++) { const u = spuren[k % 4], dir = V.gegen && u < 0 ? -1 : 1, art = V.arten && k % 2 === 0 ? V.arten[(k / 2) % V.arten.length]  : rng() < 0.62 ? "pkw" + Math.floor(rng() * 5) : ["transporter", "laster", "bus"][Math.floor(rng() * 3)], lang = art === "laster" || art === "bus" || art === "raumfaehre"; s.verkehr.push({ i: (60 + ((k + rng() * 0.5) * (N - 80)) / n) % N, q: u * H, dir, v: s.vm * (dir < 0 ? 0.3 : 0.38 + 0.05 * (k % 4)), art, l: lang ? 17 : 11, b: lang ? 10 : 8, du: 0, hit: false }); }
       }
       if (L.art === "blitzer") for (let r = 0; r < s.runden; r++) for (const i of S.blitzer.slice().sort((a, b) => a - b)) s.blitz.push({ fs: r * N + i, i, v: 0 });
+      // Etappenjagd: vier Tore pro Runde, jedes gibt neue Zeit. Die Uhr steht im Zahlentor still.
+      if (L.art === "etappe") { const n = 4 * s.runden; s.etappe = (S.laenge / 4 / S.vm) * [0, 1.42, 1.24, 1.12, 1.04, 0.98][grad]; s.rest = s.etappe + 5; for (let k = 1; k <= n; k++) s.etappen.push({ fs: Math.round((k * N) / 4), i: Math.round((k * N) / 4) % N, ok: false }); }
       if (L.art === "sturm") s.sturm = { fs: -95 };
       // Überraschungspakete, je drei nebeneinander
       s.kisten = [];
@@ -218,7 +221,7 @@
       return aus;
     },
     zufallsItem(s, f) {
-      if (s.art === "zeit" || s.art === "blitzer" || s.art === "sturm") return "turbo";
+      if (["zeit", "blitzer", "sturm", "etappe", "flug"].indexOf(s.art) >= 0 || f.boss) return "turbo";
       const r = s.rng();
       if (!f.spieler) return r < 0.55 ? "turbo" : r < 0.8 ? "pfuetze" : "schild";
       if (s.art === "sammeln") return r < 0.55 ? "magnet" : r < 0.85 ? "turbo" : "schild";
@@ -334,6 +337,17 @@
         for (const g of s.tore) if (g.ok === null && sp.fs >= g.fs) { g.ok = sp.fs < g.fs + 12 && Math.abs(sp.q - g.q) < g.b; if (g.ok) { s.getroffen++; sp.turbo = Math.max(sp.turbo, 0.4); KART.ton(s, "gold"); KART.funken(s, sp.x, sp.y, 10, ["#ffd166", "#5fddbe"], 8, 36); } }
         s.platz = KART.platzVon(s, sp); s.punkte = KART.punkteFuer(s);
         for (const b of s.blitz) if (!b.v && sp.fs >= b.fs) { b.v = kmh(sp.v); KART.ton(s, "foto"); KART.melde(s, `📸 ${b.v} km/h`, 1.5); s.blitzlicht = s.t; }
+        if (s.art === "etappe") {
+          s.rest -= dt; const e = s.etappen.find((x) => !x.ok);
+          if (e && sp.fs >= e.fs) { e.ok = true; if (e !== s.etappen[s.etappen.length - 1]) { s.rest += s.etappe; KART.melde(s, `+${s.etappe.toFixed(0)} Sekunden!`, 1.4); KART.ton(s, "gold"); KART.funken(s, sp.x, sp.y, 12, ["#ffd166", "#5fddbe", "#ffffff"], 14, 48); } }
+          else if (s.rest <= 0) { s.rest = 0; s.grund = "zeit"; s.zeitUm = true; KART.fertig(s); return; }
+        }
+        // Flugshow: Zeit in der Luft zählt, sobald man wirklich fliegt
+        if (s.art === "flug") {
+          if (sp.h > 0) s.sprung += dt;
+          else { if (s.sprung > 0.35) { s.flug++; s.luftzeit += s.sprung; KART.melde(s, `${s.sprung.toFixed(1).replace(".", ",")} s geflogen!`, 1.2); KART.ton(s, "gold"); KART.nitroPlus(s, sp, 0.14); } s.sprung = 0; }
+        }
+        if (s.boss && s.boss.ziel == null && s.t > s.boss.naechstesNitro) { s.boss.turbo = 1.3; s.boss.blitz = 1.3; s.boss.naechstesNitro = s.t + 12 - 1.2 * s.grad; if (Math.abs(s.boss.fs - sp.fs) < 60) { KART.melde(s, `${s.boss.name} zündet Nitro!`, 1.1); KART.ton(s, "turbo"); } }
         if (s.sturm && s.t > 2) {
           const m = s.sturm; m.fs = Math.max(m.fs, sp.fs - 170) + ((s.vm * (0.73 + 0.06 * s.grad + 0.09 * Math.min(1, s.t / 60))) / STUECK) * dt;
           if (m.fs >= sp.fs) { s.erwischt++; m.fs = sp.fs - 120; sp.schleudern = 0.75; sp.immun = 2; s.wackel = 0.6; KART.ton(s, "donner"); KART.melde(s, s.erwischt >= 3 ? "Vom Sturm verweht!" : `Erwischt! Noch ${3 - s.erwischt}`, 1.6); if (s.erwischt >= 3) { s.grund = "sturm"; KART.fertig(s); return; } }
@@ -380,7 +394,7 @@
       }
       f.lenk += (lenk - f.lenk) * Math.min(1, dt * 10);
       // Zonen unter den Rädern
-      let faktor = 1, griff = s.wetter === "regen" ? 6 : s.wetter === "schnee" ? 4 : 14, schub = 0, unten = "";
+      let faktor = 1, griff = s.wetter === "regen" ? 6 : s.wetter === "schnee" ? 4 : s.wetter === "sandsturm" ? 9 : 14, schub = 0, unten = "";
       const H = S.halb[f.idx];
       for (const z of S.zonen) if (dazwischen(S, f.idx, z.a, z.l) && f.q >= z.q0 && f.q <= z.q1) {
         if (z.typ === "wind") { schub += z.kraft * (0.55 + 0.45 * Math.sin(s.t * 1.7)); f.wind = Math.sign(z.kraft); }
@@ -420,7 +434,7 @@
       for (const r of S.rampen) {
         const e = (f.idx - r.i + N) % N;
         if (f.h <= 0 && e < 3 && Math.abs(f.q - r.q) < r.b && f.v > 90 && f.vh === 0) { f.vh = 80 * grenze(f.v / 240, 0.75, 1.2); f.h = 0.1; f.luft = 0; if (f.spieler) KART.ton(s, "sprung"); }
-        else if (f.h <= 0 && e > 5 && e < 5 + r.loch && Math.abs(f.q - r.q) < r.b) { vz = Math.min(vz, vm * 0.5); if (f.nass <= 0) { KART.funken(s, f.x, f.y, 2, ["#ffffff", "#bfe3ff"], 8, 35); if (f.spieler) { KART.melde(s, "Platsch!"); KART.ton(s, "platsch"); } } f.nass = 0.6; }
+        else if (f.h <= 0 && e > 5 && e < 5 + r.loch && Math.abs(f.q - r.q) < r.b) { vz = Math.min(vz, vm * 0.5); if (f.nass <= 0) { KART.funken(s, f.x, f.y, 2, ["#ffffff", "#bfe3ff"], 8, 35); if (f.spieler) { KART.melde(s, S.daten.schwerkraft ? "Huch!" : "Platsch!"); KART.ton(s, "platsch"); } } f.nass = 0.6; }
       }
       // Kuppe: Ist die Straße schneller weg, als das Kart fallen kann, hebt es ab
       const fall = S.g + S.kr[f.idx] * f.v * f.v;
@@ -481,6 +495,7 @@
     ziele(s) {
       const g = s.G.ziel;
       if (s.art === "sammeln" || s.art === "ueberholen") return s.L.ziele.map((z) => Math.round(z * g));
+      if (s.art === "flug") return s.L.ziele.map((z) => Math.round(z * (0.5 + 0.5 * g) * 2) / 2);
       if (s.art === "blitzer") return [0.93, 1.05, 1.17].map((k) => Math.round(kmh(s.vm) * k * (0.6 + 0.4 * g)));
       if (s.art === "slalom") return [0.35, 0.6, 0.82].map((k) => Math.ceil(s.tore.length * Math.min(0.96, k * (0.5 + 0.5 * g))));
       return [];
@@ -490,6 +505,9 @@
       if (s.art === "rennen") return s.grund === "ziel" ? Math.max(0, 4 - s.platz) : 0;
       if (s.art === "ko") return Math.max(0, 4 - s.platz);
       if (s.art === "sturm") return s.grund === "ziel" ? 3 - s.erwischt : 0;
+      if (s.art === "duell") return s.grund !== "ziel" ? 0 : s.platz === 1 ? 3 : s.zielZeit - s.boss.ziel < 4 ? 2 : 1;
+      if (s.art === "etappe") return s.grund !== "ziel" ? 0 : s.rest >= s.etappe ? 3 : s.rest >= s.etappe * 0.4 ? 2 : 1;
+      if (s.art === "flug") return s.grund !== "ziel" ? 0 : KART.ziele(s).filter((z) => s.luftzeit >= z).length;
       if (s.art === "blitzer") return s.grund === "ziel" ? KART.ziele(s).filter((z) => KART.blitzSchnitt(s) >= z).length : 0;
       if (s.art === "ueberholen") return KART.ziele(s).filter((z) => s.ueberholt >= z).length;
       if (s.art === "sammeln") return KART.ziele(s).filter((z) => s.wert >= z).length;
@@ -499,9 +517,9 @@
       return s.grund !== "ziel" ? 0 : KART.sternZeiten(s).filter((z) => s.zielZeit <= z).length;
     },
     sternZeiten(s) { return [1, 1.15, 1.6].map((k) => s.par * k * s.G.zeit); },
-    punkteFuer(s) { return s.wert * 10 + Math.max(0, Math.floor(s.spieler.fs / 12)) + s.gefangen * 250 + s.getroffen * 40 + s.kugeln * 80 + s.ueberholt * 15 + s.knapp * 10 + s.blitz.reduce((n, b) => n + b.v, 0); },
+    punkteFuer(s) { return s.wert * 10 + Math.max(0, Math.floor(s.spieler.fs / 12)) + s.gefangen * 250 + s.getroffen * 40 + s.kugeln * 80 + s.ueberholt * 15 + Math.round(s.luftzeit * 60) + s.etappen.filter((e) => e.ok).length * 60 + s.knapp * 10 + s.blitz.reduce((n, b) => n + b.v, 0); },
     fertig(s) {
-      const sp = s.spieler; s.fertig = s.t; s.zielZeit = s.t; if (s.art === "rennen") s.platz = KART.platzVon(s, sp);
+      const sp = s.spieler; s.fertig = s.t; s.zielZeit = s.t; if (s.art === "rennen" || s.art === "duell") s.platz = KART.platzVon(s, sp);
       s.sterne = KART.sterneFuer(s);
       s.punkte = KART.punkteFuer(s) + s.sterne * 250 + (s.art === "rennen" && s.sterne === 3 ? 250 : 0) + (s.grund === "ziel" ? Math.max(0, Math.round((s.par * 1.5 - s.zielZeit) * 8)) : 0);
       s.punkte = Math.round(s.punkte * s.G.punkte);
@@ -573,6 +591,8 @@
     for (const l of LEVEL) { const x = lv[l.id]; if (x && typeof x === "object") s.level[l.id] = { s: Math.floor(zahl(x.s, 0, 0, 3)), z: zahl(x.z, 0, 0, 600), v: Math.floor(zahl(x.v, 0, 0, 999)), g: Math.floor(zahl(x.g, 0, 0, 5)) }; }
     const t = o.tor && typeof o.tor === "object" ? o.tor : {};
     for (const k of Object.keys(TOR)) if (TOR[k].indexOf(t[k]) >= 0) s.tor[k] = t[k];
+    // Kommen neue Level dazu, geht es nach dem bisher letzten direkt weiter
+    while (s.freiS < LEVEL.length - KARTWELT - 1 && (s.level[LEVEL[KARTWELT + s.freiS].id] || {}).s > 0) s.freiS++;
     const za = o.zahlen && typeof o.zahlen === "object" ? o.zahlen : {};
     for (let n = 1; n <= 100; n++) { const x = za[n]; if (x && typeof x === "object") s.zahlen[n] = { r: Math.floor(zahl(x.r, 0, 0, 5)), n: Math.floor(zahl(x.n, 0, 0, 1e6)), t: zahl(x.t, 0, 0, 600) }; }
     return s;
@@ -602,7 +622,7 @@
   // Rennen des Tages: ein bekanntes Level, aber andersherum und oft bei anderem Wetter. Für alle Kinder am selben Tag gleich aufgebaut.
   function tagesLevel(stand, datum) {
     const text = datum || heuteText(); let h = 7; for (const z of text) h = (h * 31 + z.charCodeAt(0)) >>> 0;
-    const rng = zufall(h); rng(); const topf = LEVEL.filter((l) => l.art !== "eis" && (offen(stand, l.nr) || l.nr < 6 || (l.nr >= KARTWELT && l.nr < KARTWELT + 4))), l = topf[Math.floor(rng() * topf.length)], drin = ["koralle", "mond", "hoehle", "spielzeug", "vulkan", "wueste"].indexOf(l.strecke) >= 0;
+    const rng = zufall(h); rng(); const topf = LEVEL.filter((l) => l.art !== "eis" && (offen(stand, l.nr) || l.nr < 6 || (l.nr >= KARTWELT && l.nr < KARTWELT + 4))), l = topf[Math.floor(rng() * topf.length)], drin = ["koralle", "mond", "hoehle", "spielzeug", "vulkan", "wueste", "tiefsee", "orbit", "lava"].indexOf(l.strecke) >= 0;
     return Object.assign({}, l, { spiegel: !l.spiegel, wetter: drin ? "" : ["regen", "schnee", "regen", ""][Math.floor(rng() * 4)], tag: true, datum: text });
   }
   const sterneGesamt = (stand) => LEVEL.reduce((n, l) => n + ((stand.level[l.id] || {}).s || 0), 0);
@@ -620,6 +640,9 @@
   function zielText(l, grad) {
     const G = GRADE[grad], stern = (w) => w.map((x, i) => "★".repeat(i + 1) + " " + x).join(" · ");
     if (l.art === "ko") return "★ eine Runde · ★★ zwei Runden überstehen · ★★★ Sieg";
+    if (l.art === "duell") return "★ ankommen · ★★ dicht dran · ★★★ Sieg";
+    if (l.art === "etappe") return "★ ankommen · ★★ mit etwas Restzeit · ★★★ mit viel Restzeit";
+    if (l.art === "flug") return stern(l.ziele.map((z) => String(Math.round(z * (0.5 + 0.5 * G.ziel) * 2) / 2).replace(".", ",") + " s")) + " in der Luft";
     if (l.art === "sturm") return "★★★ nie erwischt · ★★ einmal · ★ zweimal";
     if (l.art === "ueberholen") return stern(l.ziele.map((z) => Math.round(z * G.ziel) + " Autos"));
     if (l.art === "blitzer") return stern([0.93, 1.05, 1.17].map((k) => Math.round(kmh(240 * STRECKEN[l.strecke].tempoMax) * k * (0.6 + 0.4 * G.ziel)) + " km/h"));
@@ -632,8 +655,8 @@
   }
   // Kleines Bild je Fahrzeug für die Garage, von der Seite gesehen
   function wagenBild(id, zu) {
-    const f = { kart: "#7b6cff", flitzer: "#ff5a4f", kugel: "#ffc23c", keil: "#2f6fe0", gleiter: "#2fc7b2", stachel: "#ff6fae", gold: "#f2b01e" }[id], k = zu ? "#6f6a8c" : f;
-    const form = { kart: "M8 30 L14 22 L34 22 L38 16 L46 16 L48 24 L66 25 L70 31 Z", flitzer: "M4 31 Q6 23 20 22 L32 14 Q42 11 50 21 Q68 22 74 31 Z", kugel: "M10 31 Q8 8 38 8 Q66 8 68 31 Z", keil: "M4 31 L6 20 L26 18 L36 12 L48 13 L56 20 L76 27 L76 31 Z", gleiter: "M4 25 Q10 15 34 15 Q44 7 54 16 Q70 17 76 25 Q60 32 40 32 Q18 32 4 25 Z", stachel: "M3 27 L12 13 L16 21 L34 19 Q44 10 53 20 L77 28 L70 32 L8 32 Z", gold: "M3 30 L7 12 L16 12 L18 20 L32 18 Q43 9 53 19 L77 27 L77 31 Z" }[id];
+    const f = { kart: "#7b6cff", flitzer: "#ff5a4f", kugel: "#ffc23c", keil: "#2f6fe0", gleiter: "#2fc7b2", stachel: "#ff6fae", gold: "#f2b01e", feuer: "#e8412a", komet: "#5b6cff" }[id], k = zu ? "#6f6a8c" : f;
+    const form = { kart: "M8 30 L14 22 L34 22 L38 16 L46 16 L48 24 L66 25 L70 31 Z", flitzer: "M4 31 Q6 23 20 22 L32 14 Q42 11 50 21 Q68 22 74 31 Z", kugel: "M10 31 Q8 8 38 8 Q66 8 68 31 Z", keil: "M4 31 L6 20 L26 18 L36 12 L48 13 L56 20 L76 27 L76 31 Z", gleiter: "M4 25 Q10 15 34 15 Q44 7 54 16 Q70 17 76 25 Q60 32 40 32 Q18 32 4 25 Z", stachel: "M3 27 L12 13 L16 21 L34 19 Q44 10 53 20 L77 28 L70 32 L8 32 Z", gold: "M3 30 L7 12 L16 12 L18 20 L32 18 Q43 9 53 19 L77 27 L77 31 Z", feuer: "M2 24 L10 10 L14 19 L22 13 L24 19 L34 17 Q44 8 54 18 L78 28 L74 32 L6 32 Z", komet: "M2 20 L18 20 L30 14 Q44 6 56 16 Q74 18 78 27 L66 32 L14 32 L20 26 L6 26 Z" }[id];
     const rad = id === "gleiter" ? `<ellipse cx="22" cy="37" rx="12" ry="2.6" fill="#7df9ff" opacity=".8"/><ellipse cx="58" cy="37" rx="12" ry="2.6" fill="#7df9ff" opacity=".8"/>` : [20, 59].map((x) => `<circle cx="${x}" cy="32" r="7" fill="#26232f"/><circle cx="${x}" cy="32" r="3" fill="#d6d3e6"/>`).join("");
     return `<svg viewBox="0 0 80 42" aria-hidden="true"><path d="${form}" fill="${k}"/><path d="${form}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>${rad}</svg>`;
   }
@@ -671,7 +694,7 @@
   function torSetzen(stand, arg) { const [feld, roh] = String(arg).split(":"), wert = /^\d+$/.test(roh) ? Number(roh) : roh; if (!Array.isArray(TOR[feld]) || TOR[feld].indexOf(wert) < 0 || (feld === "wagen" && !wagenOffen(stand, wert))) return false; if (feld === "thema" && wert === "rechnen" && stand.tor.form === "koffer") stand.tor.form = "mix"; zuletztFeld = feld; stand.tor[feld] = wert; return true; }
   function ergebnisHtml(erg, r, ding) {
     const L = LEVEL[erg.level], t = erg.tor || [], ok = t.filter((q) => q.ok).length, bl = t.filter((q) => q.schnell).length;
-    const kopf = erg.abbruch ? "Fahrt beendet." : erg.art === "ko" ? (erg.platz === 1 ? "Sieg! Alle anderen sind raus. 🏆" : `Raus auf Platz ${erg.platz}. Das war knapp!`) : erg.art === "blitzer" ? `Im Schnitt ${erg.schnitt} km/h!` : erg.art === "ueberholen" ? `${erg.ueberholt} Autos überholt!` : erg.art === "sturm" ? (erg.grund === "ziel" ? (erg.erwischt ? "Dem Sturm entkommen!" : "Der Sturm hatte keine Chance!") : "Der Sturm war schneller.") : erg.art === "rennen" ? (erg.platz === 1 ? "Sieg! Platz 1. 🏆" : `Platz ${erg.platz} von 4. Gut gefahren!`) : erg.art === "sammeln" ? `${erg.wert} Punkte gesammelt!` : erg.art === "fangen" ? (erg.gefangen >= 3 ? "Der Frechdachs ist gefangen!" : `${erg.gefangen} von 3 Mal erwischt.`) : erg.art === "slalom" ? `${erg.getroffen} von ${erg.tore} Toren getroffen!` : erg.art === "eis" ? (erg.kugeln ? `${erg.kugeln} von 5 Eiskugeln geliefert!` : "Das Eis ist geschmolzen. Gleich noch mal!") : erg.grund === "ziel" ? "Im Ziel!" : "Die Zeit ist um.";
+    const kopf = erg.abbruch ? "Fahrt beendet." : erg.art === "ko" ? (erg.platz === 1 ? "Sieg! Alle anderen sind raus. 🏆" : `Raus auf Platz ${erg.platz}. Das war knapp!`) : erg.art === "blitzer" ? `Im Schnitt ${erg.schnitt} km/h!` : erg.art === "ueberholen" ? `${erg.ueberholt} Autos überholt!` : erg.art === "sturm" ? (erg.grund === "ziel" ? (erg.erwischt ? "Dem Sturm entkommen!" : "Der Sturm hatte keine Chance!") : "Der Sturm war schneller.") : erg.art === "duell" ? (erg.platz === 1 ? `Sieg gegen ${esc((L.boss || {}).name || "den Boss")}! 🏆` : erg.abstand < 4 ? `Nur ${erg.abstand.toFixed(1).replace(".", ",")} Sekunden dahinter!` : "Angekommen! Beim nächsten Mal packst du ihn.") : erg.art === "etappe" ? (erg.grund === "ziel" ? `Angekommen mit ${Math.floor(erg.rest)} Sekunden Rest!` : `${erg.etappen} Etappen geschafft, dann war die Uhr leer.`) : erg.art === "flug" ? `${erg.luftzeit.toFixed(1).replace(".", ",")} Sekunden in der Luft!` : erg.art === "rennen" ? (erg.platz === 1 ? "Sieg! Platz 1. 🏆" : `Platz ${erg.platz} von 4. Gut gefahren!`) : erg.art === "sammeln" ? `${erg.wert} Punkte gesammelt!` : erg.art === "fangen" ? (erg.gefangen >= 3 ? "Der Frechdachs ist gefangen!" : `${erg.gefangen} von 3 Mal erwischt.`) : erg.art === "slalom" ? `${erg.getroffen} von ${erg.tore} Toren getroffen!` : erg.art === "eis" ? (erg.kugeln ? `${erg.kugeln} von 5 Eiskugeln geliefert!` : "Das Eis ist geschmolzen. Gleich noch mal!") : erg.grund === "ziel" ? "Im Ziel!" : "Die Zeit ist um.";
     return `<p class="leise">${erg.tag ? "Rennen des Tages" : esc(L.name)} · ${GRADE[erg.grad || 2].name}</p><h2 class="ks-erg">${kopf}</h2>${erg.abbruch ? "" : `<div class="ks-gross">${sterneHtml(erg.sterne)}</div>`}
       <p class="leise">${erg.grund === "ziel" ? erg.zeit.toFixed(1).replace(".", ",") + " Sekunden, " : ""}${erg.knochen} ${esc(ding)} gesammelt</p>
       ${r.bestzeit ? `<p><b>Neue Bestzeit!</b></p>` : ""}${r.pokal ? `<p><b>${POKALE[L.pokal].icon} Der ${POKALE[L.pokal].name} gehört dir!</b></p>` : ""}
@@ -758,7 +781,7 @@
       melde();
     }
     function melde() {
-      if (opt.onEnde) opt.onEnde({ grad: stufe, tag, koffer: koffer && !abbruch ? kofferOk : null, ueberholt: s.ueberholt, knapp: s.knapp, schnitt: KART.blitzSchnitt(s), erwischt: s.erwischt, punkte: s.punkte, knochen: s.knochenZahl, wert: s.wert, grund: s.grund, zeitUm: !!s.zeitUm, platz: (s.art === "rennen" || s.art === "ko") && !abbruch ? s.platz : 0, zeit: s.zielZeit, sterne: s.sterne, level: L.nr, art: s.art, gefangen: s.gefangen, getroffen: s.getroffen, tore: s.tore.length, kugeln: s.kugeln, tor: s.torStat, abbruch });
+      if (opt.onEnde) opt.onEnde({ grad: stufe, tag, koffer: koffer && !abbruch ? kofferOk : null, ueberholt: s.ueberholt, knapp: s.knapp, schnitt: KART.blitzSchnitt(s), erwischt: s.erwischt, punkte: s.punkte, knochen: s.knochenZahl, wert: s.wert, grund: s.grund, zeitUm: !!s.zeitUm, rest: s.rest, etappen: s.etappen.filter((e) => e.ok).length, luftzeit: s.luftzeit, abstand: s.boss && s.boss.ziel != null ? Math.max(0, s.zielZeit - s.boss.ziel) : 0, platz: (s.art === "rennen" || s.art === "ko" || s.art === "duell") && !abbruch ? s.platz : 0, zeit: s.zielZeit, sterne: s.sterne, level: L.nr, art: s.art, gefangen: s.gefangen, getroffen: s.getroffen, tore: s.tore.length, kugeln: s.kugeln, tor: s.torStat, abbruch });
     }
     function schritt(ms) {
       if (!laeuft || pausiert) return;

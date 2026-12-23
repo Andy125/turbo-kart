@@ -1,7 +1,7 @@
 // Zeichnet die App-Symbole mit derselben Kartfigur wie im Spiel: node tools/baue-icons.mjs
 import { chromium } from "playwright"; import fs from "node:fs";
 const pub = new URL("../public/", import.meta.url), b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined }), p = await b.newPage();
-await p.setContent("<canvas id=c></canvas>"); for (const f of ["kart-strecken.js", "kart-strassen.js", "kart.js", "kart-strasse-bild.js", "kart-bild.js"]) await p.addScriptTag({ content: fs.readFileSync(new URL(f, pub), "utf8") });
+await p.setContent("<canvas id=c></canvas>"); for (const f of ["kart-strecken.js", "kart-strassen.js", "kart-reise.js", "kart.js", "kart-reise-bild.js", "kart-strasse-bild.js", "kart-bild.js"]) await p.addScriptTag({ content: fs.readFileSync(new URL(f, pub), "utf8") });
 for (const n of [180, 192, 512]) {
   const url = await p.evaluate((n) => {
     const cv = document.getElementById("c"); cv.width = cv.height = n; const c = cv.getContext("2d"), H = window.LN_KART_BILD, k = n / 100; c.save(); c.scale(k, k);
