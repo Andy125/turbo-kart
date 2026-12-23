@@ -1,0 +1,59 @@
+/* Rahmen der App. Levelauswahl und Spiel: kart.css */
+:root { color-scheme: light; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #ffe7a3; color: #241c4a; font: 17px/1.45 "Avenir Next", Avenir, "Trebuchet MS", system-ui, sans-serif; overscroll-behavior-y: none; }
+h1, h2, p { overflow-wrap: anywhere; }
+button, input { font: inherit; }
+.laden { padding: 40vh 20px 0; text-align: center; }
+.kopf { background: #1b1640; color: #ffffff; padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left)); border-bottom: 12px solid transparent; border-image: repeating-linear-gradient(90deg, #ffffff 0 12px, #1b1640 12px 24px) 12; }
+.kopf-innen { max-width: 900px; margin: 0 auto; display: flex; align-items: center; }
+.kopf h1 { margin: 0; font-size: 30px; line-height: 1.05; font-weight: 800; }
+.kopf-innen .rechts { margin-left: auto; display: flex; }
+.kopf button { min-width: 48px; min-height: 48px; margin-left: 8px; padding: 0 12px; border: 0; border-radius: 15px; background: #352c6e; color: #ffffff; font-weight: 700; cursor: pointer; }
+.fahrer-chip { display: flex; align-items: center; max-width: 46vw; }
+.fahrer-chip canvas { width: 40px; height: 34px; margin-right: 6px; flex: none; }
+.fahrer-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { max-width: 900px; margin: 0 auto; padding: 14px calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+.btn { min-height: 50px; padding: 8px 20px; margin: 6px 8px 0 0; border: 0; border-radius: 16px; background: #ffffff; color: #241c4a; font-weight: 700; cursor: pointer; }
+.btn.haupt { background: #ef5a3c; color: #ffffff; }
+.btn.gross { min-height: 58px; font-size: 21px; padding: 8px 32px; }
+.btn.weg { background: #ffe0dc; color: #8a1f1f; }
+.btn:disabled { opacity: .5; }
+.karte { background: #ffffff; border-radius: 22px; padding: 18px; margin: 0 0 14px; }
+.karte h2 { margin: 0 0 8px; font-size: 22px; }
+.leise { color: #5d5385; }
+.klein { font-size: 15px; }
+.fahrerliste, .figuren { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); grid-gap: 12px; }
+.figur { padding: 10px 6px; border: 3px solid #e4dcff; border-radius: 18px; background: #f7f4ff; color: #241c4a; font-weight: 700; cursor: pointer; min-height: 128px; }
+.figur canvas { display: block; width: 100px; height: 84px; margin: 0 auto 4px; }
+.figur.an { border-color: #ef5a3c; background: #ffece4; }
+.figur small { display: block; font-weight: 400; color: #5d5385; }
+.farben { display: flex; flex-wrap: wrap; }
+.farbe { width: 48px; height: 48px; margin: 4px 10px 4px 0; border-radius: 50%; border: 4px solid #ffffff; box-shadow: 0 0 0 2px #cfc6ee; cursor: pointer; }
+.farbe.an { box-shadow: 0 0 0 4px #ef5a3c; }
+.feld { display: block; width: 100%; max-width: 340px; min-height: 50px; margin: 6px 0 12px; padding: 8px 14px; border: 2px solid #b9acff; border-radius: 14px; font-size: 19px; background: #ffffff; color: #241c4a; }
+textarea.feld { max-width: 100%; min-height: 90px; font-size: 16px; }
+.wahl { display: flex; flex-wrap: wrap; margin-bottom: 8px; }
+:focus-visible { outline: 3px solid #2f7fe0; outline-offset: 2px; }
+#toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; max-width: 90vw; padding: 12px 20px; border-radius: 16px; background: #1b1640; color: #ffffff; opacity: 0; pointer-events: none; transition: opacity .2s; }
+#toast.da { opacity: 1; }
+
+/* Im Rennen gehört der ganze Bildschirm der Straße */
+.rennen { min-height: 100vh; background: #1b1640; color: #ffffff; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.rennen .spiel { position: relative; max-width: 1100px; margin: 0 auto; padding: 8px; }
+.renn-kopf { display: flex; align-items: center; min-height: 48px; margin-bottom: 6px; }
+.renn-kopf b { flex: 1; text-align: center; font-size: 18px; }
+.renn-kopf button { width: 48px; height: 44px; border: 0; border-radius: 14px; background: #352c6e; color: #ffffff; font-size: 20px; cursor: pointer; }
+.steuerung { display: flex; justify-content: center; align-items: center; margin-top: 12px; }
+.steuerung button { width: 128px; height: 76px; margin: 0 7px; border: 0; border-radius: 20px; background: #352c6e; color: #ffffff; font-size: 30px; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.steuerung .item-knopf { width: 112px; background: #ffc23c; color: #3a2a00; font-size: 19px; font-weight: 800; }
+@media (max-width: 400px) { .steuerung button { width: 104px; } .steuerung .item-knopf { width: 96px; } }
+.spiel-ende { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 6; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(27, 20, 66, .72); }
+.dialog { max-width: 460px; max-height: 100%; overflow: auto; padding: 16px 20px; border-radius: 22px; background: #ffffff; color: #241c4a; text-align: center; }
+.dialog p { margin: 4px 0; }
+.dialog .knopfzeile { margin-top: 6px; }
+.dialog .btn { margin: 6px 4px 0; background: #efeaff; } .dialog .btn.haupt { background: #ef5a3c; }
+@media (max-height: 520px) and (orientation: landscape) { .renn-kopf { position: absolute; top: 6px; left: 0; z-index: 5; width: 100%; padding: 0 10px; margin: 0; pointer-events: none; } .renn-kopf b { visibility: hidden; } .renn-kopf button { pointer-events: auto; opacity: .8; margin-top: 96px; } .rennen .spiel { padding: 4px; } }
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+@media (max-width: 480px) { .kopf h1 { font-size: 21px; } .kopf button { margin-left: 6px; padding: 0 9px; } .fahrer-chip { max-width: 38vw; } }

@@ -1,0 +1,5 @@
+// Kleiner Server zum Ausprobieren und Testen: node tools/server.mjs [Port]
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
+const PUB = fileURLToPath(new URL("../public/", import.meta.url)), ART = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+export function server(port) { return new Promise((ok) => { const s = http.createServer((q, r) => { const f = path.join(PUB, path.normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)).replace(/\/$/, "/index.html")); if (!f.startsWith(PUB) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": ART[path.extname(f)] || "application/octet-stream" }); r.end(fs.readFileSync(f)); }).listen(port, () => ok(s)); }); }
+if (process.argv[1] === fileURLToPath(import.meta.url)) { const p = Number(process.argv[2]) || 8080; await server(p); console.log("http://localhost:" + p); }

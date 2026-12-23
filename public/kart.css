@@ -1,0 +1,103 @@
+/* Turbo Kart: Levelauswahl und Zahlentor. Eigene Farben, passt zu hell und dunkel. */
+.ks-start { display: flex; flex-wrap: wrap; align-items: center; border-radius: 22px; padding: 16px; color: #1f1a3d; box-shadow: 0 6px 20px rgba(20, 14, 50, .22); }
+.ks-start-bild { position: relative; width: 170px; height: 170px; margin: 0 18px 8px 0; flex: none; }
+.ks-start-bild svg { width: 100%; height: 100%; }
+.ks-start-bild span { position: absolute; right: 0; bottom: 0; font-size: 46px; }
+.ks-start-text { flex: 1 1 260px; background: rgba(255, 255, 255, .9); border-radius: 16px; padding: 12px 16px; }
+.ks-start-text h2 { margin: 2px 0; font-size: 25px; color: #1f1a3d; }
+.ks-start-text p { margin: 2px 0 6px; color: #453d6b; }
+.ks-start-text small { font-weight: 700; color: #453d6b; }
+.ks-start-text .ks-ziel { font-size: 14px; font-weight: 700; color: #6b4a00; }
+.ks-los { margin-top: 6px; }
+.ks-los small { margin-left: 6px; color: inherit; opacity: .85; font-weight: 600; }
+.ks-sterne { color: #ffb800; letter-spacing: 1px; font-size: 18px; white-space: nowrap; }
+.ks-sterne i { font-style: normal; color: rgba(60, 50, 100, .28); }
+.ks-gross .ks-sterne { font-size: 46px; }
+.ks-gross .ks-sterne i { color: rgba(130, 120, 170, .4); }
+.ks-erg { margin: 2px 0 4px; font-size: 24px; }
+.ks-tor { margin: 14px 0; padding: 14px 16px; border-radius: 20px; background: #efeaff; color: #2a2157; border: 2px solid #b9acff; }
+.ks-tor h2 { margin: 0; color: #2a2157; font-size: 20px; }
+.ks-tor p { margin: 2px 0 0; color: #4a4180; font-size: 15px; }
+.ks-tor-kopf { display: flex; align-items: center; }
+.ks-tor-kopf > span { font-size: 36px; margin-right: 12px; }
+.ks-chips { display: flex; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.ks-chips > small { margin: 6px 10px 0 0; font-weight: 700; color: #4a4180; }
+.ks-chip { min-height: 44px; padding: 6px 15px; margin: 6px 8px 0 0; border-radius: 14px; border: 2px solid #b9acff; background: #ffffff; color: #2a2157; font: inherit; font-weight: 700; cursor: pointer; }
+.ks-chip.an { background: #6a5ae0; border-color: #6a5ae0; color: #ffffff; }
+.ks-summe { text-align: center; margin: 6px 0; }
+.ks-pokal h2 { margin: 16px 0 8px; font-size: 21px; }
+.ks-level { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 12px; }
+.ks-kachel { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 168px; padding: 8px 6px 10px; border: 4px solid transparent; border-radius: 18px; color: #1f1a3d; font: inherit; cursor: pointer; box-shadow: 0 3px 10px rgba(20, 14, 50, .2); }
+.ks-kachel svg { width: 84px; height: 84px; }
+.ks-kachel b { margin-top: auto; padding: 2px 8px; border-radius: 9px; background: rgba(255, 255, 255, .88); font-size: 14px; line-height: 1.2; }
+.ks-kachel .ks-sterne, .ks-kachel small { margin-top: 4px; padding: 0 8px; border-radius: 9px; background: rgba(255, 255, 255, .88); }
+.ks-nr { align-self: flex-start; font-weight: 800; font-size: 14px; background: rgba(255, 255, 255, .88); border-radius: 9px; padding: 1px 8px; }
+.ks-kachel.gewaehlt { border-color: #6a5ae0; box-shadow: 0 0 0 3px #ffffff, 0 6px 16px rgba(20, 14, 50, .3); }
+.ks-kachel.finale { outline: 3px solid #ffc53d; outline-offset: -7px; }
+.ks-kachel.zu { filter: grayscale(.3); opacity: .7; cursor: default; }
+.ks-schloss { font-size: 40px; margin: 20px 0; }
+@media (max-width: 480px) { .ks-start-bild { width: 104px; height: 104px; margin: 0 auto 8px; } .ks-start-bild span { font-size: 30px; } .ks-level { grid-gap: 8px; } .ks-kachel { min-height: 148px; padding: 6px 3px 8px; } .ks-kachel svg { width: 64px; height: 64px; } .ks-kachel b { font-size: 12px; padding: 2px 5px; } }
+
+.ks-regler { display: flex; margin-top: 12px; }
+.ks-stufe { flex: 1 1 0; min-width: 0; min-height: 58px; padding: 0 2px; border: 0; background: none; color: #4a4180; font: inherit; cursor: pointer; }
+.ks-stufe i { display: block; height: 20px; margin-bottom: 5px; border: 2px solid #b9acff; border-left-width: 1px; border-right-width: 1px; background: #ffffff; }
+.ks-stufe:first-child i { border-radius: 11px 0 0 11px; border-left-width: 2px; }
+.ks-stufe:last-child i { border-radius: 0 11px 11px 0; border-right-width: 2px; }
+.ks-stufe b { display: block; font-size: 13px; line-height: 1.2; }
+.ks-stufe.voll.s1 i { background: #5fc98a; } .ks-stufe.voll.s2 i { background: #a5d14e; } .ks-stufe.voll.s3 i { background: #ffc53d; } .ks-stufe.voll.s4 i { background: #ff8a3c; } .ks-stufe.voll.s5 i { background: #ef4d5f; }
+.ks-stufe.an b, .ks-stufe.auto b { color: #2a2157; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; }
+.ks-krone { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 9px; background: #ffe9a8; color: #6b4a00; font-size: 14px; font-weight: 700; }
+.ks-krone.g5 { background: #ffd0d6; color: #8a1f33; }
+.ks-tag { background: #fff4d6; border-color: #f0cf7a; }
+.ks-garage > summary, .ks-pokal > summary { cursor: pointer; list-style: none; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; }
+.ks-garage > summary::-webkit-details-marker, .ks-pokal > summary::-webkit-details-marker { display: none; }
+.ks-garage > summary span { font-size: 28px; margin-right: 10px; }
+.ks-garage > summary b { font-size: 19px; margin-right: 10px; }
+.ks-garage > summary::after, .ks-pokal > summary::after { content: "▾"; margin-left: auto; padding-left: 10px; font-size: 20px; }
+.ks-garage[open] > summary::after, .ks-pokal[open] > summary::after { content: "▴"; }
+.ks-pokal > summary h2 { margin: 6px 12px 6px 0; }
+.ks-wagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); grid-gap: 10px; margin-top: 10px; }
+.ks-auto { min-height: 120px; padding: 8px 6px; border: 3px solid #d9d1ff; border-radius: 16px; background: #ffffff; color: #2a2157; font: inherit; cursor: pointer; }
+.ks-auto svg { display: block; width: 100%; height: 58px; }
+.ks-auto b, .ks-auto small { display: block; line-height: 1.25; }
+.ks-auto small { color: #5b5290; }
+.ks-auto.an { border-color: #6a5ae0; background: #ece7ff; }
+.ks-auto.zu { opacity: .7; cursor: default; }
+
+/* Im Spiel */
+.spiel-kart .run-platz { position: relative; background: #1b1738; border-radius: 18px; overflow: hidden; }
+.spiel-kart .spielfeld { display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.kart-frage { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; background: rgba(27, 20, 66, .8); color: #ffffff; text-align: center; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.kart-frage small { font-size: 19px; font-weight: 700; min-height: 26px; color: #ffe08a; }
+.kf-frage { font-size: 78px; font-weight: 800; line-height: 1.05; }
+.kf-frage.lang { font-size: 40px; padding: 10px 0; }
+.kf-zeit { width: 76%; max-width: 420px; height: 12px; margin: 8px 0 12px; border-radius: 6px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.kf-zeit i { display: block; width: 100%; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #5fddbe, #7df9ff); transform-origin: left; animation: kf-leer 2s linear forwards; }
+@keyframes kf-leer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.kart-frage.fertig .kf-zeit i { animation-play-state: paused; }
+.kf-opt { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; width: 100%; max-width: 560px; }
+.kf-opt button { min-height: 66px; padding: 6px 8px; border-radius: 16px; border: 3px solid #b9acff; background: #ffffff; color: #1f1a3d; font: inherit; font-size: 21px; font-weight: 800; cursor: pointer; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+.kart-frage.koffer p { margin: 0 0 12px; max-width: 420px; font-size: 16px; line-height: 1.35; color: #ffffff; }
+.kart-frage.koffer .kf-frage { letter-spacing: 3px; }
+.kart-frage.koffer .kf-opt button[data-kf="ok"] { grid-column: 1 / -1; }
+.kart-frage.janein .kf-frage { font-size: 44px; padding: 8px 0; }
+@media (max-width: 480px), (max-height: 520px) { .kart-frage.janein .kf-frage { font-size: 32px; } .kart-frage.koffer p { font-size: 14px; margin-bottom: 8px; } .ks-stufe b { font-size: 11px; } }
+.kf-opt button.richtig { background: #5fddbe; border-color: #2ba98a; color: #0c3b30; }
+.kf-opt button.daneben { opacity: .5; }
+@media (max-width: 480px), (max-height: 520px) { .kf-frage { font-size: 54px; } .kf-frage.lang { font-size: 30px; padding: 4px 0; } .kf-opt { grid-gap: 7px; } .kf-opt button { min-height: 54px; font-size: 17px; } .kart-frage small { font-size: 16px; min-height: 22px; } .kf-zeit { margin: 5px 0 8px; } }
+/* Handy quer: Das Bild nutzt die ganze Höhe, die Knöpfe liegen darüber */
+@media (max-height: 520px) and (orientation: landscape) {
+  .spiel-kart .steuerung { position: absolute; right: 0; bottom: 10px; left: 0; margin: 0; display: flex; justify-content: space-between; padding: 0 10px; pointer-events: none; z-index: 3; }
+  .spiel-kart .steuerung button { pointer-events: auto; opacity: .72; }
+  .spiel-kart > p { display: none; }
+}
+
+/* Zwei Welten */
+.ks-welten { display: flex; margin: 0 0 12px; }
+.ks-welt { flex: 1 1 0; min-width: 0; min-height: 76px; margin-right: 10px; padding: 8px; border: 3px solid transparent; border-radius: 18px; background: #ffffff; color: #241c4a; font: inherit; cursor: pointer; }
+.ks-welt:last-child { margin-right: 0; }
+.ks-welt span { font-size: 26px; }
+.ks-welt b { display: block; line-height: 1.2; }
+.ks-welt small { color: #5d5385; }
+.ks-welt.an { background: #1b1640; color: #ffffff; border-color: #ef5a3c; }
+.ks-welt.an small { color: #cfc8ff; }
