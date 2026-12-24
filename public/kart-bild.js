@@ -359,7 +359,7 @@
       STR.reise.himmel(T, { c, t, W, HY, PAN, ver });
       if (dicht) { const g = c.createLinearGradient(0, HY - 110, 0, HY); g.addColorStop(0, `rgba(${h2},.25)`); g.addColorStop(1, `rgba(${h2},.96)`); c.fillStyle = g; c.fillRect(-8, 0, W + 16, HY + 2); }
       // Alles Stehende wird gesammelt und nach Entfernung sortiert gemalt
-      const sicht = dicht ? (s.wetter === "nebel" ? 520 : 820) : S.strasse ? 1500 : T.nebel ? 380 : 900, liste = [], dazu = (p, f) => { if (p && p.z < sicht && p.x > -260 && p.x < W + 260) liste.push({ z: p.z, p, f }); };
+      const stueckL = s.L.stueck || stueck, sicht = dicht ? (s.wetter === "nebel" ? 520 : 820) : S.strasse ? 1500 : T.nebel ? 380 : 900, liste = [], dazu = (p, f) => { if (p && p.z < sicht && p.x > -260 && p.x < W + 260) liste.push({ z: p.z, p, f }); };
       if (S.strasse) {
         const felder = [];
         for (const x of S.turbo) felder.push({ a: x.i, l: 8, q0: x.q - x.b, q1: x.q + x.b, farbe: (e) => (e % 4 < 2 ? "#ffc23c" : "#ff8a2b") });
@@ -406,7 +406,7 @@
       // Auf den Straßen zählt nur, was auf dem nächsten Stück liegt, nicht was hinter dem Berg auf gleicher Höhe wäre
       const vorne = (k) => { if (!S.strasse) return true; if (k.i0 === undefined) { let b = 0, d = Infinity; for (let i = 0; i < S.N; i += 3) { const q = S.pts[i], a = (q.x - k.x) * (q.x - k.x) + (q.y - k.y) * (q.y - k.y); if (d > a) { d = a; b = i; } } k.i0 = b; } const u = (k.i0 - sp.idx + S.N) % S.N; return u < 110 || u > S.N - 8; };
       for (const k of s.kisten) if (k.weg <= t || t < 0) { if (!vorne(k)) continue; const p = proj(k.x, k.y, 0, k.e); dazu(p, () => { schatten(p, 7); male("paket", p, 1.05, false, 2.5 + Math.sin(t * 4 + k.x) * 1.4, Math.sin(t * 2.4 + k.y) * 0.12 || 0.001); }); }
-      for (const k of s.knochen) if (k.weg <= t || t < 0) { if (!vorne(k)) continue; const p = proj(k.x, k.y, 0, k.e); dazu(p, () => { if (p.z > 520) return; schatten(p, k.gold ? 6 : 4.4); male(k.gold ? stueck[1] : stueck[0], p, k.gold ? 1.15 : 1, false, k.h + 2.4 + Math.sin(t * 5 + k.x * 0.1) * 0.9, 0); }); }
+      for (const k of s.knochen) if (k.weg <= t || t < 0) { if (!vorne(k)) continue; const p = proj(k.x, k.y, 0, k.e); dazu(p, () => { if (p.z > 520) return; schatten(p, k.gold ? 6 : 4.4); male(k.gold ? stueckL[1] : stueckL[0], p, k.gold ? 1.15 : 1, false, k.h + 2.4 + Math.sin(t * 5 + k.x * 0.1) * 0.9, 0); }); }
       for (const h of s.hind) if (h.art !== "welle") for (const o of root.LN_KART.KART.hindernisOrte(s, h)) {
         if (!vorne(o)) continue; const p = proj(o.x, o.y, 0, o.e); if (h.typ === "puls") { if (o.aktiv) dazu(p, () => { const hoch = Math.sin(Math.min(1, o.anteil) * Math.PI) * (h.art === "lava" ? 34 : 42) * p.k, b = o.r * 0.5 * p.k, F1 = h.art === "lava" ? ["#ff6a1f", "#ffc23c", "#fff3b0"] : ["rgba(130,220,240,.75)", "rgba(200,245,255,.85)", "#ffffff"]; [1, 0.66, 0.34].forEach((u, i) => { c.fillStyle = F1[i]; c.beginPath(); c.moveTo(p.x - b * u, p.y); c.quadraticCurveTo(p.x - b * u * 0.5, p.y - hoch * 0.7, p.x + Math.sin(t * 20 + i) * b * 0.2, p.y - hoch * (0.7 + 0.3 * u)); c.quadraticCurveTo(p.x + b * u * 0.5, p.y - hoch * 0.7, p.x + b * u, p.y); c.fill(); }); for (let i = 0; i < 6; i++) { const w = i * 1.05 + t * 3; kreis(c, p.x + Math.cos(w) * b * 1.3, p.y - hoch * (0.4 + 0.6 * Math.abs(Math.sin(w * 1.7))), 1.5 * p.k, F1[1]); } }); continue; }
         dazu(p, () => { const rund = h.art === "kuerbis" || h.art === "schneeball" || h.art === "steppe" || h.art === "brocken" || h.art === "murmel" || h.art === "fass" || h.art === "ball" || h.art === "edelstein" || h.art === "asteroid"; if (h.typ === "feder") { schatten(p, 17); male(h.art, p, 1.1, false, 0, 0); return; } schatten(p, 10, o.h); male(h.art, p, h.art === "huhn" ? 1 : 1.12, o.richtung < 0, o.h + (rund || h.typ === "kreis" ? 0 : Math.abs(Math.sin(t * 9)) * 0.8), rund ? o.dreh || 0.001 : 0, h.art === "gelee" ? 1 + Math.sin(t * 8) * 0.08 : 1); });
@@ -442,7 +442,7 @@
       liste.sort((a, b) => b.z - a.z); for (const e of liste) e.f();
 
       // Nacht: ringsum dunkler, vor dem Kart hell wie von Scheinwerfern
-      if (S.daten.nacht) { const g = c.createRadialGradient(W / 2, H * 0.66, H * 0.12, W / 2, H * 0.6, W * 0.62); g.addColorStop(0, "rgba(10,8,40,0)"); g.addColorStop(1, `rgba(10,8,40,${S.daten.nacht})`); c.fillStyle = g; c.fillRect(-8, HZ, W + 16, H - HZ); }
+      if (S.daten.nacht) { const g = c.createRadialGradient(W / 2, H * 0.66, H * 0.12, W / 2, H * 0.6, W * 0.62); g.addColorStop(0, "rgba(10,8,40,0)"); g.addColorStop(1, `rgba(10,8,40,${S.daten.nacht})`); c.fillStyle = g; c.fillRect(-8, -8, W + 16, H + 16); }
       partikel(t); wetter(t, dt);
       if (sp.sog > 0.2) { c.strokeStyle = `rgba(255,255,255,${(0.5 * sp.sog).toFixed(2)})`; c.lineWidth = 1.2; for (let i = 0; i < 8; i++) { const y = H * 0.5 + ((i * 53 + ((t * 30) | 0) * 17) % 100) * H * 0.0042, x = W / 2 + (i % 2 ? 1 : -1) * (54 + ((i * 29) % 40)); c.beginPath(); c.moveTo(x, y); c.lineTo(x + (i % 2 ? 26 : -26), y + 12); c.stroke(); } }
       if (sp.turbo > 0.05) { c.strokeStyle = sp.blitz > 0 ? "rgba(160,250,255,.75)" : "rgba(255,255,255,.6)"; c.lineWidth = 1.6; for (let i = 0; i < 18; i++) { const w = (i / 18) * PI2 + ((t * 7) | 0) * 0.37, a = W * (0.42 + ((i * 37 + ((t * 24) | 0) * 13) % 10) / 60), b = a + 34; c.beginPath(); c.moveTo(W / 2 + Math.cos(w) * a, H * 0.56 + Math.sin(w) * a * 0.72); c.lineTo(W / 2 + Math.cos(w) * b, H * 0.56 + Math.sin(w) * b * 0.72); c.stroke(); } }
@@ -465,7 +465,11 @@
       const sp = s.spieler, rad = (x, n) => ((x % n) + n) % n;
       if (s.wetter === "regen") { c.strokeStyle = "rgba(205,225,245,.5)"; c.lineWidth = 1.1; c.beginPath(); for (let i = 0; i < 60; i++) { const g = 0.7 + ((i * 37) % 10) / 14, x = rad(i * 97 - t * 90 * g - camW * 300, W + 40) - 20, y = rad(i * 53 + t * 620 * g, H + 30) - 20; c.moveTo(x, y); c.lineTo(x - 4 * g, y + 15 * g); } c.stroke(); }
       if (s.wetter === "schnee" && T.partikel !== "schnee") for (let i = 0; i < 44; i++) { const g = 0.5 + ((i * 37) % 10) / 10; kreis(c, rad(i * 97 + Math.sin(t + i) * 16 - camW * 280 * g, W), rad(i * 53 + t * (60 + sp.v * 0.3) * g, H), 1 + g * 0.8, "rgba(255,255,255,.88)"); }
-      if (s.sturm && t > 0) {
+      if (s.sturm && s.L.lok && t > 0) {
+        // Die Lok kommt: Dampf von beiden Seiten und ihr Scheinwerfer im Rücken
+        const nah = Math.max(0, Math.min(1, 1 - (sp.fs - s.sturm.fs) / 150)), g = c.createRadialGradient(W / 2, H * 1.12, 10, W / 2, H * 1.12, H * 0.9); g.addColorStop(0, `rgba(255,236,160,${(0.75 * nah).toFixed(2)})`); g.addColorStop(1, "rgba(255,236,160,0)"); c.fillStyle = g; c.fillRect(-8, 0, W + 16, H);
+        for (let i = 0; i < 14; i++) { const u = rad(t * 0.7 + i * 0.137, 1), a = i % 2 ? 1 : -1, r = (14 + u * 46) * (0.5 + nah * 0.8); kreis(c, W / 2 + a * (W * 0.5 - u * 60 * nah + 20), H + 14 - u * H * (0.25 + 0.6 * nah), r, `rgba(255,255,255,${((1 - u) * (0.12 + 0.6 * nah)).toFixed(2)})`); }
+      } else if (s.sturm && t > 0) {
         const nah = Math.max(0, Math.min(1, 1 - (sp.fs - s.sturm.fs) / 150)), g = c.createLinearGradient(0, H, 0, H * 0.2); g.addColorStop(0, `rgba(30,24,58,${(0.12 + 0.62 * nah).toFixed(2)})`); g.addColorStop(1, `rgba(30,24,58,${(0.34 * nah).toFixed(2)})`); c.fillStyle = g; c.fillRect(-8, 0, W + 16, H);
         c.strokeStyle = `rgba(220,215,245,${(0.15 + 0.5 * nah).toFixed(2)})`; c.lineWidth = 1.4; for (let i = 0; i < 6 + 18 * nah; i++) { const y = rad(i * 61 + t * 40, H), x = rad(i * 113 + t * 700, W + 90) - 70; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 24, y - 7, x + 54, y); c.stroke(); }
         if (nah > 0.45) { blinzel -= dt; if (blinzel < -0.6 - (1 - nah) * 3) blinzel = 0.12; if (blinzel > 0) { c.fillStyle = "rgba(235,235,255,.4)"; c.fillRect(-8, 0, W + 16, H); } }
@@ -537,7 +541,7 @@
       const yM = s.spur ? Math.max(140, HZ) : Math.max(98, HZ * 0.98);
       if (t < 0) { const u = 1 + (-t % 1) * 0.5; schrift(String(Math.ceil(-t)), W / 2, yM + 26, 54 * u, "#ffffff", 9, "center"); }
       else if (t < 0.8) schrift("Los!", W / 2, yM + 26, 56, "#5fddbe", 9, "center");
-      else if (fertig) schrift(s.grund === "ziel" ? (s.art === "rennen" || s.art === "ko" || s.art === "duell" ? (s.platz === 1 ? "Sieg!" : "Platz " + s.platz + "!") : "Im Ziel!") : s.grund === "gefangen" ? "Gefangen!" : s.grund === "eis" ? "Geschmolzen!" : s.grund === "ko" ? "Raus!" : s.grund === "sturm" ? "Verweht!" : "Zeit um", W / 2, yM + 26, 48, "#ffd23c", 9, "center");
+      else if (fertig) schrift(s.grund === "ziel" ? (s.art === "rennen" || s.art === "ko" || s.art === "duell" ? (s.platz === 1 ? "Sieg!" : "Platz " + s.platz + "!") : "Im Ziel!") : s.grund === "gefangen" ? "Gefangen!" : s.grund === "eis" ? "Geschmolzen!" : s.grund === "ko" ? "Raus!" : s.grund === "sturm" ? (s.L.lok ? "Eingeholt!" : "Verweht!") : "Zeit um", W / 2, yM + 26, 48, "#ffd23c", 9, "center");
       else if (s.meldung && t < s.meldungBis) schrift(s.meldung, W / 2, yM, 24, "#ffffff", 6, "center");
       else if (sp.runde > 1 && sp.runde <= s.runden && sp.fs % S.N < 34) schrift(sp.runde === s.runden ? "Letzte Runde!" : "Runde " + sp.runde, W / 2, yM, 26, "#ffd23c", 6, "center");
       c.textAlign = "left"; c.textBaseline = "alphabetic";
