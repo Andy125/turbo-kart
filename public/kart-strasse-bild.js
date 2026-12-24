@@ -52,12 +52,15 @@
     };
     PKW.forEach((f, i) => { BILDER["pkw" + i + "h"] = auto(f, false); BILDER["pkw" + i + "v"] = auto(f, true); });
 
+    // Zehn weitere Landschaften: Farben und Bilder stehen in kart-reise-bild.js
+    const R0 = root.LN_KART_REISE(hilf); Object.assign(WELTEN, R0.WELTEN); Object.assign(BILDER, R0.BILDER);
+
     // ================= Deko entlang der Strecke =================
     function deko(S) {
       const T = WELTEN[S.id], N = S.N, r = zufall(N * 17 + 3), aus = [], sg = S.spiegel ? -1 : 1;
       const drin = (l, i, m) => l.some((b) => { const e = (i - b.a + N) % N; return e < b.l + m || N - e < m; });
       const seite = (q) => (q * sg < 0 ? T.links : T.rechts), summe = T.deko.reduce((n, d) => n + d[1], 0);
-      const setze = (i, q, art, g, um) => { i = ((Math.round(i) % N) + N) % N; const o = root.LN_KART.KART.ort(S, i, q), h = (seite(q).hang * Math.max(0, Math.abs(q) - S.halb[i] - 13)) / 300; aus.push({ i, x: o.x, y: o.y, e: o.e + h, art, g, um }); };
+      const setze = (i, q, art, g, um) => { i = ((Math.round(i) % N) + N) % N; const o = root.LN_KART.KART.ort(S, i, q), h = (seite(q).hang * Math.max(0, Math.abs(q) - S.halb[i] - 13)) / 300 + (T.schwebt ? r() * 90 - 52 : 0); aus.push({ i, x: o.x, y: o.y, e: o.e + h, art, g, um }); };
       if (T.haus) for (const s of [-1, 1]) for (let i = 6 + (s > 0 ? 5 : 0); i < N - 8; ) {
         const l = Math.round(8 + r() * 6), frei = !drin(S.tunnel, i, 10) && !drin(S.bruecke, i, 12) && !drin(S.rampen.map((x) => ({ a: x.i, l: 6 })), i, 0), innen = S.ks[i] * s > 0.0025 || S.ks[(i + l) % N] * s > 0.0025;
         if (frei && !innen) { const h = T.haus.hoch[0] + r() * r() * (T.haus.hoch[1] - T.haus.hoch[0]); aus.push({ haus: true, i, l, q: s * (S.halb[i] + 34 + r() * 20), tief: 50 + r() * 40, hoch: h, farbe: T.haus.farben[Math.floor(r() * T.haus.farben.length)], licht: T.haus.licht[Math.floor(r() * T.haus.licht.length)], neon: r() < 0.3 }); }
@@ -65,7 +68,7 @@
       }
       const jede = T.haus ? 11 : 5;
       for (let i = 4; i < N; i += jede) for (const s of [-1, 1]) {
-        if (r() < 0.22 || drin(S.tunnel, i, 5) || (drin(S.bruecke, i, 3))) continue;
+        if (r() < 0.22 || (!T.glas && drin(S.tunnel, i, 5)) || (drin(S.bruecke, i, 3))) continue;
         let z = r() * summe, art = T.deko[0][0]; for (const d of T.deko) { z -= d[1]; if (z <= 0) { art = d[0]; break; } }
         const wasser = seite(s).hang < -40 || (S.id === "neon" && s * sg > 0); if (wasser && art !== "leuchtturm" && r() < 0.75) continue;
         const innen = S.ks[i] * s > 0.003, weit = innen ? 40 : 190; setze(i + r() * 3, s * (S.halb[i] + 28 + hilf.breite(art) * 0.5 + r() * r() * weit), art, 0.95 + r() * 0.5, r() < 0.5);
@@ -82,29 +85,39 @@
     function strasse(u) {
       const { c, S, T, F, HY, cx, cy, fx, fy, rx, ry, camZ, liste, t, mitte, H: BH } = u, N = S.N, P = S.pts, sg = S.spiegel ? -1 : 1, L = sg > 0 ? T.links : T.rechts, R = sg > 0 ? T.rechts : T.links, fern = T.himmel[1];
       if (!S.nx) { S.nx = new Float32Array(N); S.ny = new Float32Array(N); for (let i = 0; i < N; i++) { S.nx[i] = -Math.sin(P[i].w); S.ny[i] = Math.cos(P[i].w); } }
-      c.fillStyle = dunst(T.tief, fern, 2); c.fillRect(-10, HY, W + 20, BH - HY + 12);
-      const g0 = c.createLinearGradient(0, HY, 0, HY + 46); g0.addColorStop(0, `rgba(${hex(fern).join(",")},.95)`); g0.addColorStop(1, `rgba(${hex(fern).join(",")},0)`); c.fillStyle = g0; c.fillRect(-10, HY - 1, W + 20, 48);
+      const NB = u.nebel ? (S.id === "nebel" ? [80, 46] : [170, 80]) : [330, 150], glas = !!T.glas;
+      if (T.schwebt) R0.erde({ c, W, HY, H: BH, t }); else { c.fillStyle = dunst(T.tief, fern, u.nebel ? 6 : 2); c.fillRect(-10, HY, W + 20, BH - HY + 12); }
+      const g0 = c.createLinearGradient(0, HY, 0, HY + 46); if (!T.schwebt) { g0.addColorStop(0, `rgba(${hex(fern).join(",")},.95)`); g0.addColorStop(1, `rgba(${hex(fern).join(",")},0)`); c.fillStyle = g0; c.fillRect(-10, HY - 1, W + 20, 48); }
       const schnitt = (j) => { const i = ((j % N) + N) % N, p = P[i], ax = p.x - cx, ay = p.y - cy; return { i, z: ax * fx + ay * fy, x: ax * rx + ay * ry, dz: S.nx[i] * fx + S.ny[i] * fy, dx: S.nx[i] * rx + S.ny[i] * ry, e: S.e[i], H: S.halb[i], k: S.ks[i] }; };
       const pt = (C, q, h) => { const z = Math.max(9, C.z + C.dz * q), k = F / z; return [W / 2 + (C.x + C.dx * q) * k, HY + (camZ - C.e - h) * k]; };
-      const vier = (A, B, q0, q1, h0, h1, f) => { const a = pt(A, q0, h0), b = pt(A, q1, h1), d = pt(B, q1, h1), e = pt(B, q0, h0); c.fillStyle = f; c.beginPath(); c.moveTo(a[0], a[1] + 0.5); c.lineTo(b[0], b[1] + 0.5); c.lineTo(d[0], d[1] - 0.5); c.lineTo(e[0], e[1] - 0.5); c.closePath(); c.fill(); };
+      // Fläche, die bis hinter die Kamera reicht: vorher sauber abschneiden, sonst verzerrt sie das Bild
+      const NAH = 9, tiefe = (C, q) => C.z + C.dz * q;
+      const schneide = (P3, f) => {
+        const aus = []; for (let i = 0; i < P3.length; i++) { const [C, q, h] = P3[i], [C2, q2, h2] = P3[(i + 1) % P3.length], z = tiefe(C, q), z2 = tiefe(C2, q2), x = C.x + C.dx * q, x2 = C2.x + C2.dx * q2, y = camZ - C.e - h, y2 = camZ - C2.e - h2; if (z >= NAH) aus.push([W / 2 + (x * F) / z, HY + (y * F) / z]); if ((z >= NAH) !== (z2 >= NAH)) { const v = (NAH - z) / (z2 - z), k = F / NAH; aus.push([W / 2 + (x + (x2 - x) * v) * k, HY + (y + (y2 - y) * v) * k]); } }
+        if (aus.length > 2) eck(c, aus, f);
+      };
+      const vorKamera = (A, B, q0, q1) => tiefe(A, q0) >= NAH && tiefe(A, q1) >= NAH && tiefe(B, q0) >= NAH && tiefe(B, q1) >= NAH;
+      const vier = (A, B, q0, q1, h0, h1, f) => { if (!vorKamera(A, B, q0, q1)) { schneide([[A, q0, h0], [A, q1, h1], [B, q1, h1], [B, q0, h0]], f); return; } const a = pt(A, q0, h0), b = pt(A, q1, h1), d = pt(B, q1, h1), e = pt(B, q0, h0); c.fillStyle = f; c.beginPath(); c.moveTo(a[0], a[1] + 0.5); c.lineTo(b[0], b[1] + 0.5); c.lineTo(d[0], d[1] - 0.5); c.lineTo(e[0], e[1] - 0.5); c.closePath(); c.fill(); };
       const in_ = (l, i) => { for (const b of l) { const e = (i - b.a + N) % N; if (e < b.l) return { e, l: b.l }; } return null; };
       const weit = (C, s) => (C.k * s > 0.0012 ? Math.min(330, Math.max(C.H + 22, 0.78 / Math.abs(C.k))) : 330);
       const start = mitte - 5; let A = schnitt(start);
       for (let j = start; j < mitte + 262; ) {
         const st = j - mitte < 36 ? 2 : j - mitte < 110 ? 3 : 5, B = schnitt(j + st), a = A, b = B, i = a.i; j += st; A = B;
         if (Math.max(a.z, b.z) < 8) continue;
-        const z = Math.max(a.z, b.z), nah = Math.min(a.z, b.z), d = Math.max(0, Math.min(7, Math.floor((nah - 330) / 150))), wechsel = Math.floor(i / 9) % 2, tun = in_(S.tunnel, i), br = in_(S.bruecke, i);
+        const z = Math.max(a.z, b.z), nah = Math.min(a.z, b.z), d = Math.max(0, Math.min(7, Math.floor((nah - NB[0]) / NB[1]))), wechsel = Math.floor(i / 9) % 2, tun = in_(S.tunnel, i), br = in_(S.bruecke, i);
         liste.push({ z: z + 0.01, f: () => {
-          const D = tun ? 0 : d, F1 = (f) => dunst(f, fern, D), H0 = a.H + 13;
-          if (!tun && !br) {
+          const D = tun && !glas ? 0 : d, F1 = (f) => dunst(f, fern, D), H0 = a.H + 13;
+          if (!br && !T.schwebt && (!tun || glas)) {
             const wl = [weit(a, -1), weit(b, -1)], wr = [weit(a, 1), weit(b, 1)], hl = (w) => (L.hang * (w - H0)) / 300, hr = (w) => (R.hang * (w - H0)) / 300;
-            const gel = (s, w, h, f) => { const p = pt(a, s * H0, 0), q = pt(a, s * w[0], h(w[0])), v = pt(b, s * w[1], h(w[1])), m = pt(b, s * (b.H + 13), 0); c.fillStyle = f; c.beginPath(); c.moveTo(p[0], p[1] + 0.6); c.lineTo(q[0], q[1] + 0.6); c.lineTo(v[0], v[1] - 0.6); c.lineTo(m[0], m[1] - 0.6); c.closePath(); c.fill(); };
-            gel(-1, wl, hl, F1(wechsel ? L.a : L.b)); gel(1, wr, hr, F1(wechsel ? R.a : R.b));
+            const gel = (s, w, h, f) => { if (!vorKamera(a, b, s * H0, s * w[0]) || tiefe(b, s * w[1]) < NAH) { schneide([[a, s * H0, 0], [a, s * w[0], h(w[0])], [b, s * w[1], h(w[1])], [b, s * (b.H + 13), 0]], f); return; } const p = pt(a, s * H0, 0), q = pt(a, s * w[0], h(w[0])), v = pt(b, s * w[1], h(w[1])), m = pt(b, s * (b.H + 13), 0); c.fillStyle = f; c.beginPath(); c.moveTo(p[0], p[1] + 0.6); c.lineTo(q[0], q[1] + 0.6); c.lineTo(v[0], v[1] - 0.6); c.lineTo(m[0], m[1] - 0.6); c.closePath(); c.fill(); };
+            const bunt = T.streifen && T.streifen[Math.floor(i / 7) % T.streifen.length], heiss = (Q) => (T.glut && Q.a === "#ff7a2b" && (i * 7) % 5 === Math.floor(t * 1.5) % 5 ? "#ffb347" : wechsel ? Q.a : Q.b);
+            gel(-1, wl, hl, F1(bunt || heiss(L))); gel(1, wr, hr, F1(bunt || heiss(R)));
+            if (bunt && z < 700) for (const s of [-1, 1]) vier(a, b, s * H0, s * (H0 + 15), 0.2, 0.2, F1("#6fae52"));
           }
-          if (br) { for (const s of [-1, 1]) vier(a, b, s * H0, s * H0, 0, -16, F1(T.fels)); }
+          if (br || T.schwebt) { for (const s of [-1, 1]) vier(a, b, s * H0, s * H0, 0, -16, F1(T.fels)); }
           vier(a, b, -H0, H0, 0, 0, F1(T.saum));
           if (z < 900) for (const s of [-1, 1]) vier(a, b, s * (a.H - 1), s * (a.H + 6), 0, 0, F1(T.rand[Math.floor(i / 4) % 2]));
-          vier(a, b, -a.H, a.H, 0, 0, tun ? (wechsel ? "#4a4860" : "#464459") : F1(T.strasse[wechsel]));
+          vier(a, b, -a.H, a.H, 0, 0, tun && !glas ? (wechsel ? "#4a4860" : "#464459") : F1(T.strasse[wechsel]));
           for (const x of u.felder) { const e = (i - x.a + N) % N; if (e < x.l) vier(a, b, x.q0, x.q1, 0, 0, typeof x.farbe === "function" ? x.farbe(e, i) : x.farbe); }
           if (z < 640) {
             const M = (q, b2, f) => vier(a, b, q - b2, q + b2, 0, 0, f), li = F1(T.linie);
@@ -113,26 +126,30 @@
             for (const s of [-1, 1]) M(s * (a.H - 5), 0.8, li);
           }
           const frei = (q) => a.z + a.dz * q > 13 && b.z + b.dz * q > 13; // nichts malen, was neben oder hinter der Kamera liegt
-          if (T.planke && !tun && z < 760) for (const s of [-1, 1]) { if (!frei(s * (H0 + 1))) continue; vier(a, b, s * (H0 + 1), s * (H0 + 1), 5, 9.4, F1(T.planke)); if (z < 420 && i % 6 < st) { const p = pt(a, s * (H0 + 1), 0), q = pt(a, s * (H0 + 1), 6); strich(c, [p, q], F1(T.fels), Math.max(0.6, (1.3 * F) / Math.max(20, a.z))); } }
+          if (T.planke && (!tun || glas) && z < 760) for (const s of [-1, 1]) { if (!frei(s * (H0 + 1))) continue; vier(a, b, s * (H0 + 1), s * (H0 + 1), 5, 9.4, F1(T.planke)); if (z < 420 && i % 6 < st) { const p = pt(a, s * (H0 + 1), 0), q = pt(a, s * (H0 + 1), 6); strich(c, [p, q], F1(T.fels), Math.max(0.6, (1.3 * F) / Math.max(20, a.z))); } }
           if (br) for (const s of [-1, 1]) {
             if (!frei(s * (H0 + 4)) || !frei(-s * (H0 + 4))) continue;
             const seil = (e) => { const v = ((e % 44) + 44) % 44 / 44; return 13 + 62 * (2 * v - 1) * (2 * v - 1); }, q = s * (H0 + 4), p0 = pt(a, q, seil(br.e)), p1 = pt(b, q, seil(br.e + st)), dick = Math.max(0.8, (2 * F) / Math.max(30, a.z));
             strich(c, [p0, p1], F1(T.planke || "#e8e4f4"), dick); if (z < 700 && br.e % 6 < st) strich(c, [pt(a, q, 0), p0], F1(T.planke || "#e8e4f4"), dick * 0.45);
             if (br.e % 44 < st && a.z > 14) { const f = F1(T.rand[0]); strich(c, [pt(a, q, -10), pt(a, q, 82)], f, (6 * F) / a.z); if (s > 0) strich(c, [pt(a, -q, 78), pt(a, q, 78)], f, (5 * F) / a.z); }
           }
-          if (tun) {
-            const hell = wechsel ? "#5f5c78" : "#58556f", TH = 60;
-            for (const s of [-1, 1]) { vier(a, b, s * H0, s * (H0 + 2), 0, TH * 0.72, hell); vier(a, b, s * (H0 + 2), s * H0 * 0.66, TH * 0.72, TH, wechsel ? "#4e4b66" : "#48455f"); if (i % 14 < 5) vier(a, b, s * (H0 + 1.2), s * (H0 + 1.4), TH * 0.56, TH * 0.66, T.sterne ? "#7de3ff" : "#ffe08a"); }
-            vier(a, b, -H0 * 0.66, H0 * 0.66, TH, TH, wechsel ? "#403d57" : "#3b3851"); if (i % 14 < 5) vier(a, b, -5, 5, TH - 0.5, TH - 0.5, "#fff3c9");
+          if (tun && glas) {
+            const TH = 62, rippe = tun.e % 12 < st, f = rippe ? F1(T.planke) : T.glas + (wechsel ? ".13)" : ".08)");
+            for (const s of [-1, 1]) if (frei(s * H0)) { vier(a, b, s * H0, s * (H0 + 2), 0, TH * 0.72, f); vier(a, b, s * (H0 + 2), s * H0 * 0.6, TH * 0.72, TH, f); }
+            vier(a, b, -H0 * 0.6, H0 * 0.6, TH, TH, f);
+          } else if (tun) {
+            const RF = T.tunnel || ["#5f5c78", "#58556f", "#403d57", "#3b3851"], hell = RF[wechsel ? 0 : 1], TH = 60;
+            for (const s of [-1, 1]) { vier(a, b, s * H0, s * (H0 + 2), 0, TH * 0.72, hell); vier(a, b, s * (H0 + 2), s * H0 * 0.66, TH * 0.72, TH, T.tunnel ? RF[wechsel ? 1 : 2] : wechsel ? "#4e4b66" : "#48455f"); if (i % 14 < 5) vier(a, b, s * (H0 + 1.2), s * (H0 + 1.4), TH * 0.56, TH * 0.66, T.sterne ? "#7de3ff" : "#ffe08a"); }
+            vier(a, b, -H0 * 0.66, H0 * 0.66, TH, TH, RF[wechsel ? 2 : 3]); if (i % 14 < 5) vier(a, b, -5, 5, TH - 0.5, TH - 0.5, "#fff3c9");
           }
         } });
       }
       // Tunnelportale: Felswand mit Öffnung
       for (const b of S.tunnel) { const e = (b.a - mitte + N) % N; if (e > 250) continue; const C = schnitt(b.a); if (C.z < 12) continue; liste.push({ z: C.z - 0.5, f: () => {
-        const d = Math.max(0, Math.min(6, Math.floor((C.z - 330) / 150))), H0 = C.H + 13, f = dunst(T.fels, fern, d), rahmen = dunst(T.rand[0], fern, d);
+        const d = Math.max(0, Math.min(6, Math.floor((C.z - NB[0]) / NB[1]))), H0 = C.H + 13, f = dunst(T.fels, fern, d), rahmen = dunst(T.rand[0], fern, d);
         const aussen = [[-H0 - 230, -40], [-H0 - 230, 40], [-H0 - 90, 118], [0, 142], [H0 + 90, 118], [H0 + 230, 40], [H0 + 230, -40]].map((q) => pt(C, q[0], q[1])), innen = (m) => [[-H0 - m, -2], [-H0 - m, 43 + m], [-H0 * 0.66, 60 + m], [H0 * 0.66, 60 + m], [H0 + m, 43 + m], [H0 + m, -2]].map((q) => pt(C, q[0], q[1]));
         const loch = (a, i2, f2) => { c.fillStyle = f2; c.beginPath(); a.forEach((q, k) => (k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); i2.forEach((q, k) => (k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill("evenodd"); };
-        loch(aussen, innen(3), f); loch(innen(9), innen(1), rahmen);
+        if (!glas) loch(aussen, innen(3), f); loch(innen(9), innen(1), rahmen);
       } }); }
       // Häuser als Quader mit leuchtenden Fensterreihen
       for (const h of u.deko) if (h.haus) {
@@ -145,14 +162,19 @@
             for (let k = 0; k < n; k++) { const hh = h.hoch - 9 - k * 14, sp2 = zz < 420 ? 4 : 2; for (let w = 0; w < sp2; w++) { if ((h.i * 7 + k * 5 + w * 3) % 4 === 0) continue; const w0 = (w + 0.18) / sp2, w1 = (w + 0.78) / sp2, P2 = (wx, hq) => { const o = pt(X, qa, hq), o2 = pt(Y, qb, hq); return [o[0] + (o2[0] - o[0]) * wx, o[1] + (o2[1] - o[1]) * wx]; }; eck(c, [P2(w0, hh), P2(w1, hh), P2(w1, hh - 6.5), P2(w0, hh - 6.5)], dunst((h.i + k * 3 + w) % 5 === 0 ? "#ffffff" : h.licht, fern, d)); } }
           };
           if (A2.z > 10) wand(A2, A2, h.q, q1, dunst(h.farbe, "#000000", 2), 9); wand(A2, B2, h.q, h.q, dunst(h.farbe, fern, d), 9);
-          if (h.neon && zz < 900) { const a = pt(A2, h.q - s, top - A2.e - 4), b2 = pt(A2, h.q - s, top - A2.e - h.hoch * 0.55); strich(c, [a, b2], h.licht, Math.max(1, (3 * F) / zz)); }
+          if (T.haus.dach) {
+            const qm = (h.q + q1) / 2, dachf = dunst(T.haus.dach[h.i % T.haus.dach.length], fern, d), hoehe = Math.min(34, h.tief * 0.5), P = (X, q, y) => pt(X, q, y - X.e), e1 = P(A2, h.q - s * 3, top - 1), e2 = P(B2, h.q - s * 3, top - 1), f1 = P(A2, qm, top + hoehe), f2 = P(B2, qm, top + hoehe);
+            if (A2.z > 10) eck(c, [P(A2, h.q, top), f1, P(A2, q1, top)], dunst(h.farbe, "#000000", 2)); eck(c, [e1, e2, f2, f1], dachf);
+            if (T.haus.fachwerk && zz < 520 && h.i % 3 === 0 && A2.z > 12) { const br2 = dunst("#6b4632", fern, d), dk = Math.max(0.8, (1.7 * F) / zz), wy = (y) => [P(A2, h.q, top - y), P(B2, h.q, top - y)]; for (const y of [1, 15, 29]) strich(c, wy(y), br2, dk); const [o1, o2] = wy(1), [u1, u2] = wy(29), m2 = (p, q, w) => [p[0] + (q[0] - p[0]) * w, p[1] + (q[1] - p[1]) * w]; for (const w of [0, 0.5, 1]) strich(c, [m2(o1, o2, w), m2(u1, u2, w)], br2, dk); }
+          }
+          if (h.neon && !T.haus.dach && zz < 900) { const a = pt(A2, h.q - s, top - A2.e - 4), b2 = pt(A2, h.q - s, top - A2.e - h.hoch * 0.55); strich(c, [a, b2], h.licht, Math.max(1, (3 * F) / zz)); }
         } });
       }
     }
 
     // ================= Autos der Garage, von hinten =================
     function wagen(c, f, sch, t) {
-      const form = f.wagen, farbe = f.spieler ? { flitzer: "#ff5a4f", kugel: "#ffc23c", keil: "#2f6fe0", gleiter: "#2fc7b2", stachel: "#ff6fae", gold: "#f2b01e" }[form] : f.farbe, dunkel = "rgba(0,0,0,.24)", x = sch * 0.35, schwebt = form === "gleiter";
+      const form = f.wagen, farbe = f.spieler ? { flitzer: "#ff5a4f", kugel: "#ffc23c", keil: "#2f6fe0", gleiter: "#2fc7b2", stachel: "#ff6fae", gold: "#f2b01e", feuer: "#e8412a", komet: "#5b6cff" }[form] : f.farbe, dunkel = "rgba(0,0,0,.24)", x = sch * 0.35, schwebt = form === "gleiter";
       if (schwebt) { const g = 0.7 + 0.3 * Math.sin(t * 9); oval(c, x, -0.4, 10.5, 1.8, `rgba(125,249,255,${(0.75 * g).toFixed(2)})`); for (const a of [-1, 1]) oval(c, a * 6.6 + x, -1.2, 3.4, 1.3, "#e8fdff"); }
       else for (const a of [-1, 1]) { kiste(c, a * 8 - 2.3 + x * 0.6, -5.4, 4.6, 5.6, 1.5, "#1d1b2a"); for (let i = 0; i < 3; i++) { const u = ((t * f.v * 0.06 + i / 3) % 1) * 4.8; c.fillStyle = "#3b384c"; c.fillRect(a * 8 - 1.9 + x * 0.6, -5.2 + u, 3.8, 0.7); } }
       const y = schwebt ? -1.6 : 0, W2 = form === "kugel" ? 9.4 : 10.4;
@@ -163,8 +185,10 @@
       if (form === "flitzer") { kiste(c, -8.6 + x, -10 + y, 17.2, 1.2, 0.6, farbe); for (const a of [-1, 1]) kiste(c, a * 6.6 - 0.5 + x, -9.4 + y, 1, 1.6, 0.2, "#2b2940"); eck(c, [[-1.6 + x, -8.6 + y], [1.6 + x, -8.6 + y], [2 + x, -7 + y], [-2 + x, -7 + y]], "#ffffff"); }
       if (form === "keil") { kiste(c, -10.6 + x, -13.4 + y, 21.2, 1.7, 0.7, "#1f1d2b"); for (const a of [-1, 1]) { kiste(c, a * 10 - 0.7 + x, -14.4 + y, 1.4, 3.4, 0.4, farbe); kiste(c, a * 5.6 - 0.5 + x, -12.2 + y, 1, 4, 0.2, "#1f1d2b"); } for (const a of [-1, 1]) kiste(c, a * 2.6 - 0.9 + x, -8.6 + y, 1.8, 1.6, 0.2, "#ffffff"); }
       if (form === "stachel") for (const a of [-1, 1]) eck(c, [[a * 9.8 + x, -6.4 + y], [a * 6.4 + x, -8.4 + y], [a * 9.4 + x, -15 + y]], a > 0 ? "#e8559a" : "#ff8fc2");
+      if (form === "feuer") for (const a of [-1, 1]) { eck(c, [[a * 7 + x, -8 + y], [a * 10.6 + x, -9 + y], [a * 12.6 + x, -15.6 + y], [a * 8.6 + x, -12 + y]], "#ffb020"); eck(c, [[a * 5 + x, -8.4 + y], [a * 7.4 + x, -8.6 + y], [a * 7.6 + x, -13 + y]], "#ff7a2b"); }
+      if (form === "komet") { eck(c, [[-12.4 + x, -11.6 + y], [12.4 + x, -11.6 + y], [9.4 + x, -9.8 + y], [-9.4 + x, -9.8 + y]], "#aeb8ff"); for (const a of [-1, 1]) { kreis(c, a * 11.4 + x, -11 + y, 2.3, "#7df9ff"); kreis(c, a * 11.4 + x, -11 + y, 1.1, "#ffffff"); } }
       if (form === "gold") { eck(c, [[-10.8 + x, -14 + y], [10.8 + x, -14 + y], [9.6 + x, -12 + y], [-9.6 + x, -12 + y]], "#fff0a8"); for (const a of [-1, 1]) { kiste(c, a * 6 - 0.6 + x, -12.4 + y, 1.2, 4.2, 0.3, "#b57a0c"); oval(c, a * 7.4 + x, -7.6 + y, 1.6, 0.7, "#fff6cf"); } }
     }
-    return { WELTEN, BILDER, deko, strasse, wagen };
+    return { WELTEN, BILDER, deko, strasse, wagen, reise: R0 };
   };
 })(typeof window !== "undefined" ? window : globalThis);

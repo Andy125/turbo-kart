@@ -117,6 +117,6 @@
     { id: "keil", name: "Donnerkeil", ab: 30, tempo: 1.03, lenk: 0.9, nitro: 0.95, text: "Schnell, aber stur" },
     { id: "gleiter", name: "Mondgleiter", ab: 55, tempo: 1.005, lenk: 1.02, nitro: 1.3, text: "Schwebt, viel Nitro" },
     { id: "stachel", name: "Rosa Rakete", ab: 85, tempo: 1.035, lenk: 0.98, nitro: 1.1, text: "Für Profis" },
-    { id: "gold", name: "Goldpfeil", ab: 120, tempo: 1.04, lenk: 1.06, nitro: 1.25, text: "Der Beste von allen" },
+    { id: "gold", name: "Goldpfeil", ab: 120, tempo: 1.04, lenk: 1.06, nitro: 1.25, text: "Glänzt und rast" },
   ];
 })(typeof window !== "undefined" ? window : globalThis);

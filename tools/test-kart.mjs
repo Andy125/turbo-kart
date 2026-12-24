@@ -1,20 +1,20 @@
-// Turbo Kart: Strecken, Physik, Missionen, Zahlentor und Spielstand. Ein Autopilot fährt jedes der 64 Level:
+// Turbo Kart: Strecken, Physik, Missionen, Zahlentor und Spielstand. Ein Autopilot fährt jedes der 84 Level:
 // Schafft er es, ist es auch für ein Kind machbar.
 // Aufruf: node tools/test-kart.mjs
 import fs from "node:fs";
 import vm from "node:vm";
 const ctx = { console, Math, Date, JSON, Object, Array, String, Number, Float32Array, isFinite, Infinity };
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ["kart-strecken.js", "kart-strassen.js", "kart.js"]) vm.runInContext(fs.readFileSync(new URL("../public/" + f, import.meta.url), "utf8"), ctx, { filename: f });
+for (const f of ["kart-strecken.js", "kart-strassen.js", "kart-reise.js", "kart.js"]) vm.runInContext(fs.readFileSync(new URL("../public/" + f, import.meta.url), "utf8"), ctx, { filename: f });
 const K = ctx.LN_KART, { KART, LEVEL, STRECKEN } = K, DT = 1 / 60;
 let n = 0, fehler = 0;
 const ok = (bed, text) => { n++; if (!bed) { fehler++; console.log("FEHLER:", text); } };
 const winkel = (d) => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
 // ---------- Strecken ----------
-ok(LEVEL.length === 64 && Object.keys(STRECKEN).length === 30, "64 Level auf dreißig Strecken");
+ok(LEVEL.length === 84 && Object.keys(STRECKEN).length === 40, "84 Level auf vierzig Strecken");
 ok(Object.keys(STRECKEN).every((id) => LEVEL.filter((l) => l.strecke === id).length >= 2), "jede Strecke kommt mindestens zweimal vor, immer anders");
-ok(new Set(LEVEL.map((l) => l.id)).size === 64 && new Set(LEVEL.map((l) => l.name)).size === 64, "Kennungen und Namen sind eindeutig");
+ok(new Set(LEVEL.map((l) => l.id)).size === 84 && new Set(LEVEL.map((l) => l.name)).size === 84, "Kennungen und Namen sind eindeutig");
 for (const id of Object.keys(STRECKEN)) for (const sp of [false, true]) {
   const S = KART.baue(id, sp), P = S.pts, N = S.N, D = STRECKEN[id], wo = id + (sp ? " gespiegelt" : "");
   const st = P.map((p, i) => Math.hypot(P[(i + 1) % N].x - p.x, P[(i + 1) % N].y - p.y));
@@ -137,6 +137,19 @@ ok(KART.neu(3, { level: 0 }).torListe.length === 0, "ausgeschaltet: keine Frage"
   const w = st("j3"); w.t = 10; w.sturm.fs = w.spieler.fs - 0.01; KART.schritt(w, DT, {}); ok(w.erwischt === 1 && w.spieler.fs - w.sturm.fs > 100, "Sturm: einmal erwischt, dann wieder Vorsprung");
   ok(neu(nr("k1")).wetter === "regen" && neu(0).wetter === "", "Wetter kommt von der Strecke");
 }
+// ---------- Etappenjagd, Duell, Flugshow ----------
+{
+  const nr = (id) => LEVEL.findIndex((l) => l.id === id), st = (id, opt) => { const s = neu(nr(id), opt); s.sek = 2; s.verkehr = []; return s; };
+  const e = st("m3"), r0 = e.rest; ok(e.etappen.length === 8 && r0 > 8, `Etappenjagd: acht Tore und Startzeit (${r0.toFixed(1)} s)`); setze(e, e.etappen[0].fs - 1); e.spieler.v = 250; KART.schritt(e, DT, {}); for (let i = 0; i < 10; i++) KART.schritt(e, DT, {}); ok(e.etappen[0].ok && e.rest > r0 + 3 && !e.etappen[1].ok, "jedes Tor gibt neue Zeit"); e.rest = 0.01; KART.schritt(e, DT, {}); ok(e.grund === "zeit" && e.sterne === 0, "ist die Uhr leer, ist Schluss");
+  const e2 = st("m3", { tor: 1, frage: quelle({ an: 1, bis: 20 }) }); setze(e2, e2.torListe[0] - 18); e2.spieler.v = 200; for (let i = 0; i < 90; i++) KART.schritt(e2, DT, {}); const rest = e2.rest; for (let i = 0; i < 60; i++) KART.schritt(e2, DT, {}); ok(e2.frage && e2.rest === rest, "im Zahlentor steht auch die Etappenuhr");
+  const d = st("m5"); ok(d.fahrer.length === 2 && d.boss.name === "Kater Karacho" && !d.boss.spieler, "Duell: nur zwei Autos"); setze(d, 2 * d.S.N - 2); d.spieler.v = 250; for (let i = 0; i < 10; i++) KART.schritt(d, DT, {}); ok(d.grund === "ziel" && d.platz === 1 && d.sterne === 3, "vor dem Boss im Ziel: drei Sterne");
+  const d2 = st("m5"); d2.t = 60; d2.boss.ziel = 58; setze(d2, 2 * d2.S.N - 2); d2.spieler.v = 250; for (let i = 0; i < 10; i++) KART.schritt(d2, DT, {}); ok(d2.platz === 2 && d2.sterne === 2, "knapp dahinter: zwei Sterne");
+  const f = st("n4"), ra = f.S.rampen[0]; setze(f, ra.i - 5, ra.q); f.spieler.v = 320; for (let i = 0; i < 120; i++) KART.schritt(f, DT, {}); ok(f.flug === 1 && f.luftzeit > 0.5, `Flugshow: der Sprung zählt (${f.luftzeit.toFixed(1)} s)`);
+  for (const id of Object.keys(STRECKEN)) for (const r of KART.baue(id).rampen) if (STRECKEN[id].strasse) ok(r.i > KART.baue(id).N * 0.06, `${id}: keine Rampe direkt nach dem Start`);
+  ok(neu(nr("o2")).wetter === "nebel" && neu(nr("o1")).wetter === "sandsturm", "Nebel und Sandsturm kommen von der Strecke");
+  const alt = K.standLesen({ freiS: 19, level: { l5: { s: 2, z: 90, v: 0, g: 2 } } }); ok(alt.freiS === 20 && K.standLesen({ freiS: 19 }).freiS === 19, "wer das alte Finale geschafft hat, darf gleich ins neue Level 21");
+  ok(!K.auswahl({ stand: Object.assign(K.standLesen({}), { tor: Object.assign(K.standLesen({}).tor, { alle: 1 }) }), gewaehlt: nr("n4"), sperre: "", kosten: "", ding: "Knochen" }).includes("undefined") && LEVEL.slice(64).every((l) => l.text.length < 125), "Texte der neuen Level sind kurz und vollständig");
+}
 // ---------- Schwierigkeit ----------
 {
   const ziel = (id, grad) => KART.ziele(KART.neu(1, { level: LEVEL.findIndex((l) => l.id === id), grad }));
@@ -166,7 +179,7 @@ ok(KART.neu(3, { level: 0 }).torListe.length === 0, "ausgeschaltet: keine Frage"
 // ---------- Garage und Rennen des Tages ----------
 {
   const s = K.standLesen({}); ok(!K.torSetzen(s, "wagen:keil") && K.torSetzen(s, "wagen:kart"), "gesperrte Autos lassen sich nicht wählen"); s.bonus = 30; ok(K.torSetzen(s, "wagen:keil") && s.tor.wagen === "keil", "mit genug Sternen schon");
-  ok(K.WAGEN.every((w, i) => !i || w.ab > K.WAGEN[i - 1].ab) && K.WAGEN[K.WAGEN.length - 1].ab < 64 * 3, "alle Autos sind erreichbar"); ok(KART.neu(1, { level: 0, wagen: "keil" }).spieler.tempo > 1, "das Auto verändert die Fahrwerte");
+  ok(K.WAGEN.every((w, i) => !i || w.ab > K.WAGEN[i - 1].ab) && K.WAGEN[K.WAGEN.length - 1].ab < 84 * 3, "alle Autos sind erreichbar"); ok(KART.neu(1, { level: 0, wagen: "keil" }).spieler.tempo > 1, "das Auto verändert die Fahrwerte");
   const a = K.tagesLevel(s, "2026-12-24"), b = K.tagesLevel(s, "2026-12-24"); ok(a.id === b.id && a.spiegel === b.spiegel && a.wetter === b.wetter && (a.nr <= 5 || a.nr >= 44), "Rennen des Tages: am selben Tag gleich, aus offenen Leveln"); ok(new Set(Array.from({ length: 20 }, (_, i) => K.tagesLevel(s, "2027-01-" + (i + 10)).id)).size > 3, "und jeden Tag anders");
   const e = { level: a.nr, tag: true, sterne: 1, grund: "ziel", art: a.art, zeit: 60, tor: [], grad: 2 }, vor = JSON.stringify(s.level); let r = K.eintragen(s, e, "2026-12-24"); ok(r.bonus && s.bonus === 31 && s.tag === "2026-12-24" && JSON.stringify(s.level) === vor && s.frei === 0, "Rennen des Tages gibt einen Garagenstern, ändert aber keine Level"); r = K.eintragen(s, e, "2026-12-24"); ok(!r.bonus && s.bonus === 31, "nur einmal am Tag");
   const alt = K.standLesen({ best: 900, siege: 4, frei: 12, level: { a1: { s: 3, z: 50.1, v: 0 } }, tor: { an: 1, thema: "bilder", bis: 50, sek: 3 }, zahlen: { 7: { r: 4, n: 9, t: 1.2 } } }); ok(alt.frei === 12 && alt.level.a1.s === 3 && alt.tor.an === 1 && alt.tor.bis === 50 && alt.tor.sek === 3 && alt.tor.form === "mix" && alt.tor.grad === 0 && alt.zahlen[7].r === 4, "Stand aus der letzten Version läuft unverändert weiter");
@@ -185,8 +198,8 @@ ok(KART.neu(3, { level: 0 }).torListe.length === 0, "ausgeschaltet: keine Frage"
   for (let i = 0; i < 3; i++) r = K.eintragen(s, erg(1, 0)); ok(r.trost && s.frei === 2, "nach drei Versuchen geht es trotzdem weiter");
   r = K.eintragen(s, erg(2, 0, { abbruch: true })); ok((s.level.a3 || {}).v === 0 && s.frei === 2, "Abbrechen zählt nicht als Versuch");
   ok(K.torSetzen(s, "bis:50") && s.tor.bis === 50 && !K.torSetzen(s, "bis:7") && !K.torSetzen(s, "constructor:1") && s.tor.bis === 50, "Zahlentor-Knöpfe");
-  ok(K.offen(s, 44) && !K.offen(s, 45), "die Straßen-Welt beginnt unabhängig von der Kart-Welt"); r = K.eintragen(s, erg(44, 1)); ok(r.neuFrei.id === "i2" && s.freiS === 1 && s.frei === 2, "Fortschritt in der Straßen-Welt zählt für sich"); K.torSetzen(s, "alle:1"); ok(K.offen(s, 63), "alle Level lassen sich öffnen"); K.torSetzen(s, "alle:0");
-  const strassen = K.auswahl({ stand: s, sperre: "", kosten: "", ding: "Knochen" }); ok((strassen.match(/class="ks-kachel/g) || []).length === 20 && !strassen.includes("undefined"), "Levelkarte der Straßen-Welt: 20 Kacheln"); K.torSetzen(s, "welt:kart");
+  ok(K.offen(s, 44) && !K.offen(s, 45), "die Straßen-Welt beginnt unabhängig von der Kart-Welt"); r = K.eintragen(s, erg(44, 1)); ok(r.neuFrei.id === "i2" && s.freiS === 1 && s.frei === 2, "Fortschritt in der Straßen-Welt zählt für sich"); K.torSetzen(s, "alle:1"); ok(K.offen(s, 83), "alle Level lassen sich öffnen"); K.torSetzen(s, "alle:0");
+  const strassen = K.auswahl({ stand: s, sperre: "", kosten: "", ding: "Knochen" }); ok((strassen.match(/class="ks-kachel/g) || []).length === 40 && !strassen.includes("undefined"), "Levelkarte der Straßen-Welt: 40 Kacheln"); K.torSetzen(s, "welt:kart");
   const html = K.auswahl({ stand: s, gewaehlt: 99, sperre: "", kosten: "1 Token", ding: "Knochen" }); ok((html.match(/class="ks-kachel/g) || []).length === 44 && (html.match(/class="ks-kachel zu/g) || []).length === 41, "Levelkarte der Kart-Welt: 44 Kacheln, gesperrte mit Schloss");
 }
 console.log(`Turbo Kart: ${n} Prüfungen, ${fehler} Fehler`);
